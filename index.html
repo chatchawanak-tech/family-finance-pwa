@@ -1676,7 +1676,7 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          const maxDim = 1280;
+          const maxDim = 768;
           let w = img.width, h = img.height;
           if (w > maxDim || h > maxDim) {
             if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -1685,12 +1685,12 @@
           const canvas = document.createElement('canvas');
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
           slipImg = { dataUrl: dataUrl, base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' };
           document.getElementById('slip-preview-img').src = dataUrl;
           document.getElementById('slip-empty').classList.add('hidden');
           document.getElementById('slip-preview-wrap').classList.remove('hidden');
-          if (appData && appData.hasGeminiKey) runSlipAiScan();
+          if ((appData && appData.hasGeminiKey) || localStorage.getItem('fam_direct_gemini_key')) runSlipAiScan();
           else {
             const m = document.getElementById('slip-scan-msg');
             m.textContent = 'แนบรูปสลิปแล้ว — ถ้าอยากให้ AI อ่านยอดให้อัตโนมัติ ตั้งค่า Gemini API Key ฟรีได้ที่แท็บ "ตั้งค่า"';
@@ -1710,37 +1710,142 @@
       document.getElementById('slip-scan-msg').classList.add('hidden');
     }
 
+    function applySlipScanResult(ex, secText, fastMode) {
+      if (ex.group && GROUP_STYLES[ex.group]) setTxGroup(ex.group);
+      if (ex.date) document.getElementById('tx-date').value = ex.date;
+      if (ex.category) {
+        const catSel = document.getElementById('tx-cat');
+        if ([...catSel.options].some(o => o.value === ex.category)) catSel.value = ex.category;
+      }
+      if (ex.title) document.getElementById('tx-title').value = ex.title;
+      if (ex.amount) document.getElementById('tx-amount').value = String(ex.amount);
+      if (ex.note) document.getElementById('tx-note').value = ex.note;
+      const m = document.getElementById('slip-scan-msg');
+      const badge = fastMode ? '⚡' : '✨';
+      m.textContent = `${badge} อ่านสลิปเสร็จใน ${secText} วิ: "${ex.title || '-'}" ยอด ฿${fmt(ex.amount)} (${ex.group || '-'}) — ตรวจบัญชีแล้วกด "+ บันทึกลงชีต" ได้เลย`;
+      m.classList.remove('hidden');
+      showToast(`${badge} อ่านสลิปเสร็จใน ${secText} วิ!`);
+    }
+
+    async function scanSlipDirectGemini(apiKey, base64Data, mimeType) {
+      const promptText = [
+        'อ่านรูปสลิป/ใบเสร็จไทยเป็น JSON สั้นกระชับ:',
+        '- date: YYYY-MM-DD (พ.ศ. ลบ 543)',
+        '- group: เลือกจาก ["รายรับ","รายจ่ายจำเป็น","รายจ่ายสิ้นเปลือง","จ่ายหนี้","ออมและลงทุน","โอนย้าย"]',
+        '- category: หมวดย่อยตรงที่สุด (เช่น อาหาร & ของใช้ในบ้าน, ที่อยู่อาศัย & สาธารณูปโภค, กินเที่ยวนอกบ้าน / คาเฟ่, ช้อปปิ้ง / เสื้อผ้า / แกดเจ็ต, หนี้บัตรเครดิต, ผ่อนสินค้า, เงินออม / สำรองฉุกเฉิน, หุ้นไทย / หุ้นต่างประเทศ / ETF)',
+        '- title: ชื่อรายการสั้นๆ ภาษาไทย',
+        '- amount: ยอดรวมสุทธิ (ตัวเลขบวก)',
+        '- note: ชื่อร้าน/ธนาคารสั้นๆ'
+      ].join('\n');
+
+      const attempts = [
+        { model: 'gemini-3.5-flash-lite', thinking_level: 'minimal' },
+        { model: 'gemini-helium', thinking_level: 'low' }
+      ];
+
+      let lastErr = '';
+      for (const cfg of attempts) {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            model: cfg.model,
+            generation_config: { thinking_level: cfg.thinking_level },
+            input: [
+              {
+                type: 'user_input',
+                content: [
+                  { type: 'text', text: promptText },
+                  { type: 'image', data: base64Data, mime_type: mimeType || 'image/jpeg' }
+                ]
+              }
+            ],
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema: {
+                type: 'object',
+                properties: {
+                  date: { type: 'string' },
+                  group: { type: 'string' },
+                  category: { type: 'string' },
+                  title: { type: 'string' },
+                  amount: { type: 'number' },
+                  note: { type: 'string' }
+                },
+                required: ['date', 'group', 'category', 'title', 'amount', 'note']
+              }
+            }
+          })
+        });
+        if (!res.ok) {
+          lastErr = res.status + ': ' + (await res.text()).slice(0, 160);
+          continue;
+        }
+        const parsed = await res.json();
+        let outText = '';
+        const steps = parsed.steps || parsed.outputs || [];
+        for (let i = steps.length - 1; i >= 0; i--) {
+          const st = steps[i];
+          if (st && st.type === 'model_output') {
+            const contents = st.content || (st.output && st.output.content) || [];
+            for (const c of contents) {
+              if (c.type === 'text' && c.text) outText += c.text;
+            }
+            if (outText) break;
+          } else if (st && st.type === 'text' && st.text) {
+            outText += st.text;
+          }
+        }
+        if (outText) {
+          const jsonMatch = outText.match(/\{[\s\S]*\}/);
+          return JSON.parse(jsonMatch ? jsonMatch[0] : outText);
+        }
+      }
+      throw new Error(lastErr || 'Direct scan failed');
+    }
+
     function runSlipAiScan() {
       if (!slipImg.base64) return;
-      if (!appData || !appData.hasGeminiKey) {
+      const directKey = (appData && appData.geminiApiKey) || localStorage.getItem('fam_direct_gemini_key') || '';
+      if (!directKey && (!appData || !appData.hasGeminiKey)) {
         switchTab('settings');
         showToast('กรุณาวาง Gemini API Key ก่อนใช้งานสแกน AI ครับ');
         return;
       }
-      setLoading(true, '✨ AI กำลังอ่านสลิป/ใบเสร็จ...');
-      google.script.run
-        .withSuccessHandler(function(res) {
-          setLoading(false);
-          const ex = res.extracted || {};
-          if (ex.group && GROUP_STYLES[ex.group]) setTxGroup(ex.group);
-          if (ex.date) document.getElementById('tx-date').value = ex.date;
-          if (ex.category) {
-            const catSel = document.getElementById('tx-cat');
-            if ([...catSel.options].some(o => o.value === ex.category)) catSel.value = ex.category;
-          }
-          if (ex.title) document.getElementById('tx-title').value = ex.title;
-          if (ex.amount) document.getElementById('tx-amount').value = String(ex.amount);
-          if (ex.note) document.getElementById('tx-note').value = ex.note;
-          const m = document.getElementById('slip-scan-msg');
-          m.textContent = `✨ อ่านสลิปแล้ว: "${ex.title || '-'}" ยอด ฿${fmt(ex.amount)} (${ex.group || '-'}) — ตรวจบัญชีแล้วกด "+ บันทึกลงชีต" ได้เลย`;
-          m.classList.remove('hidden');
-          showToast('อ่านสลิปสำเร็จ! ตรวจความถูกต้องแล้วกดบันทึกได้เลย');
-        })
-        .withFailureHandler(function(err) {
-          setLoading(false);
-          showToast('สแกนไม่สำเร็จ: ' + (err.message || err));
-        })
-        .scanSlipImage(appPin, slipImg.base64, slipImg.mimeType);
+      const t0 = performance.now();
+      setLoading(true, directKey ? '⚡ AI กำลังอ่านสลิป (โหมดเร็วพิเศษ)...' : '✨ AI กำลังอ่านสลิป/ใบเสร็จ...');
+
+      const fallbackServerScan = () => {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            setLoading(false);
+            const sec = ((performance.now() - t0) / 1000).toFixed(1);
+            applySlipScanResult(res.extracted || {}, sec, false);
+          })
+          .withFailureHandler(function(err) {
+            setLoading(false);
+            showToast('สแกนไม่สำเร็จ: ' + (err.message || err));
+          })
+          .scanSlipImage(appPin, slipImg.base64, slipImg.mimeType);
+      };
+
+      if (directKey) {
+        scanSlipDirectGemini(directKey, slipImg.base64, slipImg.mimeType)
+          .then(function(extracted) {
+            setLoading(false);
+            const sec = ((performance.now() - t0) / 1000).toFixed(1);
+            applySlipScanResult(extracted || {}, sec, true);
+          })
+          .catch(function() {
+            fallbackServerScan();
+          });
+      } else {
+        fallbackServerScan();
+      }
     }
 
     // ==================== LEDGER TABLE ====================
@@ -2770,10 +2875,13 @@
       google.script.run
         .withSuccessHandler(function(res) {
           appData.hasGeminiKey = !!res.hasGeminiKey;
+          appData.geminiApiKey = val;
+          if (val) localStorage.setItem('fam_direct_gemini_key', val);
+          else localStorage.removeItem('fam_direct_gemini_key');
           document.getElementById('set-gemini-key').value = '';
           applyData(appData, false);
           setLoading(false);
-          showToast(res.hasGeminiKey ? 'บันทึก Gemini API Key แล้ว พร้อมสแกนสลิป!' : 'ลบ Gemini API Key ออกแล้ว');
+          showToast(res.hasGeminiKey ? '⚡ บันทึก Gemini API Key แล้ว (เปิดโหมดสแกนเร็วพิเศษ!)' : 'ลบ Gemini API Key ออกแล้ว');
         })
         .withFailureHandler(function(err) {
           setLoading(false);
