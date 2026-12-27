@@ -1546,6 +1546,16 @@
       google.script.run
         .withSuccessHandler(function(res) {
           applyData(res.data, false);
+          const dm = String(payload.date || '').match(/^(\d{4})-(\d{2})-/);
+          if (dm) {
+            const savedYM = parseInt(dm[1], 10) + '-' + parseInt(dm[2], 10);
+            const fltEl = document.getElementById('flt-month');
+            if (fltEl && fltEl.value !== 'all' && fltEl.value !== savedYM && [...fltEl.options].some(o => o.value === savedYM)) {
+              fltEl.value = savedYM;
+              renderLedgerTable();
+            }
+          }
+          document.getElementById('tx-date').value = todayISO();
           document.getElementById('tx-title').value = '';
           document.getElementById('tx-amount').value = '';
           document.getElementById('tx-note').value = '';
@@ -1712,7 +1722,20 @@
 
     function applySlipScanResult(ex, secText, fastMode) {
       if (ex.group && GROUP_STYLES[ex.group]) setTxGroup(ex.group);
-      if (ex.date) document.getElementById('tx-date').value = ex.date;
+      let dateWarn = '';
+      if (ex.date && /^\d{4}-\d{2}-\d{2}$/.test(ex.date)) {
+        const scannedMs = Date.parse(ex.date + 'T00:00:00');
+        const todayMs = Date.parse(todayISO() + 'T00:00:00');
+        const diffDays = isNaN(scannedMs) ? 999 : Math.abs(todayMs - scannedMs) / 86400000;
+        if (diffDays > 180) {
+          document.getElementById('tx-date').value = todayISO();
+          dateWarn = ` ⚠️ AI อ่านวันที่ได้ ${fmtDateTH(ex.date)} (ห่างจากวันนี้มาก) ระบบปรับเป็นวันนี้ให้ก่อน`;
+        } else {
+          document.getElementById('tx-date').value = ex.date;
+        }
+      } else {
+        document.getElementById('tx-date').value = todayISO();
+      }
       if (ex.category) {
         const catSel = document.getElementById('tx-cat');
         if ([...catSel.options].some(o => o.value === ex.category)) catSel.value = ex.category;
@@ -1722,15 +1745,17 @@
       if (ex.note) document.getElementById('tx-note').value = ex.note;
       const m = document.getElementById('slip-scan-msg');
       const badge = fastMode ? '⚡' : '✨';
-      m.textContent = `${badge} อ่านสลิปเสร็จใน ${secText} วิ: "${ex.title || '-'}" ยอด ฿${fmt(ex.amount)} (${ex.group || '-'}) — ตรวจบัญชีแล้วกด "+ บันทึกลงชีต" ได้เลย`;
+      m.textContent = `${badge} อ่านสลิปเสร็จใน ${secText} วิ: "${ex.title || '-'}" ยอด ฿${fmt(ex.amount)} (${ex.group || '-'})${dateWarn} — ตรวจวันที่/บัญชีแล้วกด "+ บันทึกลงชีต" ได้เลย`;
       m.classList.remove('hidden');
-      showToast(`${badge} อ่านสลิปเสร็จใน ${secText} วิ!`);
+      showToast(dateWarn ? '⚠️ ตรวจวันที่ก่อนบันทึก (AI อ่านปีเก่าผิดปกติ)' : `${badge} อ่านสลิปเสร็จใน ${secText} วิ!`);
     }
 
     async function scanSlipDirectGemini(apiKey, base64Data, mimeType) {
+      const todayStr = todayISO();
+      const todayBE = parseInt(todayStr.slice(0, 4), 10) + 543;
       const promptText = [
-        'อ่านรูปสลิป/ใบเสร็จไทยเป็น JSON สั้นกระชับ:',
-        '- date: YYYY-MM-DD (พ.ศ. ลบ 543)',
+        `อ่านรูปสลิป/ใบเสร็จไทยเป็น JSON สั้นกระชับ (วันนี้คือ ${todayStr} / พ.ศ. ${todayBE}):`,
+        `- date: YYYY-MM-DD (พ.ศ. ลบ 543; ถ้าไม่มีวันที่ชัดในรูปหรืออ่านปีไม่แน่ใจ ให้ใช้ ${todayStr} ห้ามเดาปีเก่า)`,
         '- group: เลือกจาก ["รายรับ","รายจ่ายจำเป็น","รายจ่ายสิ้นเปลือง","จ่ายหนี้","ออมและลงทุน","โอนย้าย"]',
         '- category: หมวดย่อยตรงที่สุด (เช่น อาหาร & ของใช้ในบ้าน, ที่อยู่อาศัย & สาธารณูปโภค, กินเที่ยวนอกบ้าน / คาเฟ่, ช้อปปิ้ง / เสื้อผ้า / แกดเจ็ต, หนี้บัตรเครดิต, ผ่อนสินค้า, เงินออม / สำรองฉุกเฉิน, หุ้นไทย / หุ้นต่างประเทศ / ETF)',
         '- title: ชื่อรายการสั้นๆ ภาษาไทย',
