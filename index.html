@@ -1228,7 +1228,7 @@
         .withSuccessHandler(function(res) {
           appPin = pin;
           sessionStorage.setItem('fam_pin_ok', pin);
-          applyData(res.data, true);
+          applyData((res && res.data) ? res.data : res, true);
           document.getElementById('pin-screen').classList.add('hidden');
           document.getElementById('main-app').classList.remove('hidden');
           setLoading(false);
@@ -1280,7 +1280,7 @@
       setLoading(true, 'กำลังอัปเดตข้อมูลล่าสุด...');
       google.script.run
         .withSuccessHandler(function(res) {
-          applyData(res.data, false);
+          applyData((res && res.data) ? res.data : res, false);
           setLoading(false);
           showToast('อัปเดตข้อมูลล่าสุดจากชีตแล้ว');
         })
@@ -1292,7 +1292,9 @@
     }
 
     // ==================== APPLY DATA & INIT ====================
-    function applyData(data, isInitial) {
+    function applyData(rawData, isInitial) {
+      const data = (rawData && rawData.data) ? rawData.data : rawData;
+      if (!data) return;
       appData = data;
       if (data.geminiApiKey) {
         localStorage.setItem('fam_direct_gemini_key', data.geminiApiKey);
