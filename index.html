@@ -68,8 +68,9 @@
   </style>
 </head>
 <body class="min-h-screen antialiased hide-wealth">
-  <!-- Hidden global slip file input (accessible from any screen via Center FAB or Home button) -->
-  <input id="slip-file-input" type="file" accept="image/*" class="hidden" onchange="handleSlipSelect(event)" />
+  <!-- Hidden global slip inputs: camera vs saved photo gallery -->
+  <input id="slip-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSlipSelect(event)" />
+  <input id="slip-gallery-input" type="file" accept="image/*" class="hidden" onchange="handleSlipSelect(event)" />
 
   <!-- Loading Overlay -->
   <div id="loading-overlay" class="fixed inset-0 z-[70] hidden bg-slate-950/35 backdrop-blur-xs flex items-center justify-center p-4">
@@ -541,7 +542,7 @@
             <img id="slip-preview-img" onclick="openLightbox(this.src)" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shadow-xs cursor-zoom-in" alt="สลิป" />
             <button type="button" onclick="clearSlipImage()" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-800 text-white text-[10px] flex items-center justify-center cursor-pointer">✕</button>
           </div>
-          <button type="button" id="sheet-scan-btn" onclick="document.getElementById('slip-file-input').click()" class="px-3 py-1.5 rounded-full bg-[#F0F7F5] hover:bg-[#E1F0EC] border border-[#C6DFD9] text-[#052E2B] text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+          <button type="button" id="sheet-scan-btn" onclick="openScanSourceModal()" class="px-3 py-1.5 rounded-full bg-[#F0F7F5] hover:bg-[#E1F0EC] border border-[#C6DFD9] text-[#052E2B] text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2l1.5-2h7L17 6h2a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/><circle cx="12" cy="13" r="3"/></svg>
             <span>สแกนสลิป AI</span>
           </button>
@@ -550,14 +551,22 @@
         <button type="button" onclick="closeModal('modal-tx-sheet')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 text-sm cursor-pointer shrink-0">✕</button>
       </div>
 
-      <!-- Hero Centered Amount Input -->
-      <div class="text-center py-1">
+      <!-- Hero Centered Amount Input + Inline Calculator Bar -->
+      <div class="text-center space-y-2 py-0.5">
         <div class="inline-flex items-baseline justify-center gap-1 max-w-full">
-          <span class="text-3xl font-extrabold text-slate-400">฿</span>
-          <input id="tx-amount" type="text" inputmode="decimal" oninput="previewExpr(this, 'tx-expr-preview')" placeholder="0.00" required class="w-48 text-center text-4xl font-extrabold tabular-nums text-slate-900 bg-transparent outline-none placeholder:text-slate-300" />
+          <span class="text-2xl sm:text-3xl font-extrabold text-slate-400">฿</span>
+          <input id="tx-amount" type="text" inputmode="decimal" oninput="previewExpr(this, 'tx-expr-preview')" placeholder="0.00" required class="w-60 sm:w-64 text-center text-3xl sm:text-4xl font-extrabold tabular-nums text-slate-900 bg-transparent outline-none placeholder:text-slate-300" />
         </div>
-        <div id="tx-expr-preview" class="text-xs font-semibold text-[#0B7A6C] min-h-[16px]"></div>
-        <div class="text-[11px] text-slate-400">แตะเพื่อแก้ไข · พิมพ์สูตรได้ เช่น 120+45</div>
+        <div id="tx-expr-preview" class="text-xs font-bold text-[#0B7A6C] min-h-[16px]"></div>
+        <!-- Mobile Calculator Operator Toolbar (+ - × ÷ =) -->
+        <div class="flex items-center justify-center gap-1.5">
+          <button type="button" onmousedown="event.preventDefault()" onclick="appendCalcOp('tx-amount','tx-expr-preview','+')" class="w-11 h-9 rounded-xl bg-[#F2F6F5] hover:bg-[#E1F0EC] active:scale-95 text-[#052E2B] text-lg font-bold flex items-center justify-center cursor-pointer transition">+</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="appendCalcOp('tx-amount','tx-expr-preview','-')" class="w-11 h-9 rounded-xl bg-[#F2F6F5] hover:bg-[#E1F0EC] active:scale-95 text-[#052E2B] text-lg font-bold flex items-center justify-center cursor-pointer transition">−</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="appendCalcOp('tx-amount','tx-expr-preview','×')" class="w-11 h-9 rounded-xl bg-[#F2F6F5] hover:bg-[#E1F0EC] active:scale-95 text-[#052E2B] text-lg font-bold flex items-center justify-center cursor-pointer transition">×</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="appendCalcOp('tx-amount','tx-expr-preview','÷')" class="w-11 h-9 rounded-xl bg-[#F2F6F5] hover:bg-[#E1F0EC] active:scale-95 text-[#052E2B] text-lg font-bold flex items-center justify-center cursor-pointer transition">÷</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="applyCalcEquals('tx-amount','tx-expr-preview')" class="w-12 h-9 rounded-xl bg-[#052E2B] hover:bg-[#094D46] active:scale-95 text-[#F4D99E] text-lg font-bold flex items-center justify-center cursor-pointer transition">=</button>
+          <button type="button" onmousedown="event.preventDefault()" onclick="clearCalcInput('tx-amount','tx-expr-preview')" class="px-2.5 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-500 text-xs font-bold flex items-center justify-center cursor-pointer transition">C</button>
+        </div>
       </div>
 
       <!-- Group Chips -->
@@ -662,6 +671,48 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 2B: CHOOSE SCAN SOURCE (CAMERA VS GALLERY) ==================== -->
+  <div id="modal-scan-source" class="fixed inset-0 z-[60] hidden bg-slate-950/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center sheet-backdrop" onclick="if(event.target===this) closeModal('modal-scan-source')">
+    <div class="sheet-panel bg-white w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] shadow-2xl px-5 pt-3 pb-7 space-y-4">
+      <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">สแกนสลิป / ใบเสร็จ AI</h3>
+          <p class="text-[11px] text-slate-500">เลือกวิธีนำเข้ารูปภาพที่ต้องการ</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-scan-source')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" onclick="pickSlipSource('camera')" class="gold-tile rounded-2xl p-4 flex flex-col items-center justify-center gap-2.5 active:scale-95 transition cursor-pointer">
+          <div class="w-12 h-12 rounded-2xl bg-[#052E2B] text-[#F4D99E] flex items-center justify-center shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2l1.5-2h7L17 6h2a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+              <circle cx="12" cy="13" r="3.2"/>
+            </svg>
+          </div>
+          <div class="text-center">
+            <div class="text-xs font-bold text-[#052E2B]">ถ่ายรูปจากกล้อง</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">ถ่ายใบเสร็จ/บิลทันที</div>
+          </div>
+        </button>
+
+        <button type="button" onclick="pickSlipSource('gallery')" class="native-card rounded-2xl p-4 flex flex-col items-center justify-center gap-2.5 hover:border-[#0B7A6C]/50 active:scale-95 transition cursor-pointer">
+          <div class="w-12 h-12 rounded-2xl bg-[#EDF7F5] text-[#0B7A6C] flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+              <circle cx="8.5" cy="9.5" r="1.5"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-5-5L5 20"/>
+            </svg>
+          </div>
+          <div class="text-center">
+            <div class="text-xs font-bold text-slate-900">รูปภาพที่เซฟไว้</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">เลือกสลิปจากคลังภาพ</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL 3: EDIT TRANSACTION ==================== -->
   <div id="modal-edit-tx" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sheet-backdrop" onclick="if(event.target===this) closeModal('modal-edit-tx')">
     <form onsubmit="submitEditTxModal(event)" class="sheet-panel bg-white w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[90vh] overflow-y-auto px-5 pt-3 pb-6 space-y-3.5">
@@ -678,9 +729,19 @@
           <input id="et-date" type="date" required class="w-full mt-0.5 px-3 py-2 rounded-xl bg-[#F5F7F6] text-xs font-semibold outline-none" />
         </div>
         <div>
-          <label class="text-[11px] font-medium text-slate-500">จำนวนเงิน (บาท)</label>
-          <input id="et-amount" type="number" step="0.01" required class="w-full mt-0.5 px-3 py-2 rounded-xl bg-[#F5F7F6] text-xs font-bold tabular-nums outline-none" />
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-medium text-slate-500">จำนวนเงิน (บาท)</label>
+            <span id="et-expr-preview" class="text-[10px] font-bold text-[#0B7A6C]"></span>
+          </div>
+          <input id="et-amount" type="text" inputmode="decimal" oninput="previewExpr(this, 'et-expr-preview')" required class="w-full mt-0.5 px-3 py-2 rounded-xl bg-[#F5F7F6] text-xs font-bold tabular-nums outline-none" />
         </div>
+      </div>
+      <div class="flex items-center justify-end gap-1">
+        <button type="button" onmousedown="event.preventDefault()" onclick="appendCalcOp('et-amount','et-expr-preview','+')" class="w-8 h-7 rounded-lg bg-[#F2F6F5] text-[#052E2B] text-xs font-bold cursor-pointer">+</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="appendCalcOp('et-amount','et-expr-preview','-')" class="w-8 h-7 rounded-lg bg-[#F2F6F5] text-[#052E2B] text-xs font-bold cursor-pointer">−</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="appendCalcOp('et-amount','et-expr-preview','×')" class="w-8 h-7 rounded-lg bg-[#F2F6F5] text-[#052E2B] text-xs font-bold cursor-pointer">×</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="appendCalcOp('et-amount','et-expr-preview','÷')" class="w-8 h-7 rounded-lg bg-[#F2F6F5] text-[#052E2B] text-xs font-bold cursor-pointer">÷</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="applyCalcEquals('et-amount','et-expr-preview')" class="w-9 h-7 rounded-lg bg-[#052E2B] text-[#F4D99E] text-xs font-bold cursor-pointer">=</button>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
@@ -1119,7 +1180,12 @@
       return shortTH;
     }
     function evalMathExpr(input) {
-      const s = String(input || '').replace(/,/g, '').replace(/\s+/g, '');
+      const s = String(input || '')
+        .replace(/,/g, '')
+        .replace(/\s+/g, '')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-');
       if (!s) return NaN;
       if (!/^[0-9.+\-*/()]+$/.test(s)) return NaN;
       try {
@@ -1131,12 +1197,45 @@
       const val = el.value.trim();
       const out = document.getElementById(targetId);
       if (!out) return;
-      if (/[+\-*/]/.test(val)) {
+      if (/[+\-*/×÷−]/.test(val)) {
         const n = evalMathExpr(val);
         out.textContent = isNaN(n) ? '' : `= ฿${fmt(n)}`;
       } else {
         out.textContent = '';
       }
+    }
+    function appendCalcOp(inputId, previewId, op) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      let v = inp.value.trim();
+      if (!v && op !== '-') return;
+      if (/[+\-*/×÷−]$/.test(v)) v = v.slice(0, -1) + op;
+      else v = v + op;
+      inp.value = v;
+      previewExpr(inp, previewId);
+      inp.focus();
+      try { inp.setSelectionRange(v.length, v.length); } catch (e) {}
+    }
+    function applyCalcEquals(inputId, previewId) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const n = evalMathExpr(inp.value);
+      if (isNaN(n)) {
+        showToast('กรุณาใส่ตัวเลขให้ครบก่อนกด = ครับ');
+        return;
+      }
+      inp.value = String(n);
+      const out = document.getElementById(previewId);
+      if (out) out.textContent = '';
+      inp.focus();
+    }
+    function clearCalcInput(inputId, previewId) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      inp.value = '';
+      const out = document.getElementById(previewId);
+      if (out) out.textContent = '';
+      inp.focus();
     }
     function openLightbox(src) {
       if (!src) return;
@@ -1438,6 +1537,17 @@
       }
     }
 
+    function openScanSourceModal() {
+      document.getElementById('modal-scan-source').classList.remove('hidden');
+    }
+
+    function pickSlipSource(source) {
+      closeModal('modal-scan-source');
+      const targetId = source === 'camera' ? 'slip-camera-input' : 'slip-gallery-input';
+      const el = document.getElementById(targetId);
+      if (el) el.click();
+    }
+
     function startQuickSlipScan() {
       const hasKey = (appData && appData.hasGeminiKey) || !!localStorage.getItem('fam_direct_gemini_key');
       if (!hasKey) {
@@ -1445,7 +1555,7 @@
         showToast('กรุณาวาง Gemini API Key ก่อนใช้งานสแกนสลิป AI ครับ');
         return;
       }
-      document.getElementById('slip-file-input').click();
+      openScanSourceModal();
     }
 
     function setTxGroup(grp) {
@@ -1983,12 +2093,19 @@
       catSel.value = tx.category || '';
       document.getElementById('et-title').value = tx.title || '';
       document.getElementById('et-note').value = tx.note || '';
+      const ep = document.getElementById('et-expr-preview');
+      if (ep) ep.textContent = '';
       document.getElementById('modal-edit-tx').classList.remove('hidden');
     }
 
     function submitEditTxModal(e) {
       e.preventDefault();
       const grp = document.getElementById('et-group').value;
+      const amt = evalMathExpr(document.getElementById('et-amount').value);
+      if (isNaN(amt) || amt <= 0) {
+        showToast('กรุณากรอกจำนวนเงินให้ถูกต้อง (มากกว่า 0)');
+        return;
+      }
       const payload = {
         refId: document.getElementById('et-ref').value,
         rowNumber: Number(document.getElementById('et-row').value),
@@ -1998,7 +2115,7 @@
         group: grp,
         category: document.getElementById('et-cat').value,
         title: document.getElementById('et-title').value.trim(),
-        amount: parseFloat(document.getElementById('et-amount').value),
+        amount: amt,
         necessity: autoNecessityForGroup_(grp),
         sourceAccount: document.getElementById('et-src-wrap').classList.contains('hidden') ? '' : document.getElementById('et-src').value,
         destAccount: document.getElementById('et-dst-wrap').classList.contains('hidden') ? '' : document.getElementById('et-dst').value,
