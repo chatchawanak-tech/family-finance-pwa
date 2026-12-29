@@ -255,6 +255,9 @@
               </button>
             </div>
 
+            <!-- Monthly Budget & Daily Pace Card -->
+            <div id="home-budget-card" class="native-card p-4 space-y-2.5"></div>
+
             <!-- Compact Recurring Strip on Tablet/Desktop (Optional Quick Access) -->
             <div id="home-rec-preview" class="hidden lg:block native-card p-4 space-y-2.5">
               <div class="flex items-center justify-between">
@@ -265,16 +268,21 @@
             </div>
           </div>
 
-          <!-- Right Column on Tablet/Desktop (Below on Mobile): Grouped Transaction Feed -->
+          <!-- Right Column on Tablet/Desktop (Below on Mobile): Grouped Feed & Calendar View -->
           <div class="lg:col-span-7 space-y-3">
-            <!-- Feed Header + Filter Toggle -->
-            <div class="flex items-center justify-between gap-2 px-0.5">
+            <!-- Feed Header + View Mode Switcher + Filter Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
               <div>
                 <h2 class="text-base font-bold text-slate-900" id="ledger-heading-title">ประวัติรายการ</h2>
                 <p class="text-[11px] text-slate-500" id="ledger-count-sub">กำลังโหลด...</p>
               </div>
               <div class="flex items-center gap-1.5">
-                <select id="flt-month" onchange="renderLedgerTable()" class="px-3 py-1.5 rounded-full bg-white border border-[#E2EAE7] text-xs font-semibold text-slate-700 outline-none cursor-pointer"></select>
+                <!-- List / Calendar Segmented Toggle -->
+                <div class="inline-flex p-0.5 rounded-full bg-[#E8EEEC] border border-[#DCE6E3]">
+                  <button type="button" id="btn-view-list" onclick="setLedgerViewMode('list')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer">รายการ</button>
+                  <button type="button" id="btn-view-calendar" onclick="setLedgerViewMode('calendar')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer">ปฏิทิน</button>
+                </div>
+                <select id="flt-month" onchange="onFilterMonthChanged()" class="px-2.5 py-1.5 rounded-full bg-white border border-[#E2EAE7] text-xs font-semibold text-slate-700 outline-none cursor-pointer"></select>
                 <button type="button" onclick="toggleLedgerFilters()" id="btn-toggle-filters" class="w-8 h-8 rounded-full bg-white border border-[#E2EAE7] flex items-center justify-center text-slate-600 hover:text-[#0B7A6C] cursor-pointer" title="ตัวกรอง & ค้นหา">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4"/></svg>
                 </button>
@@ -307,6 +315,9 @@
                 <input id="flt-q" oninput="renderLedgerTable()" type="text" placeholder="ค้นหาชื่อรายการ หมวดหมู่ หรือหมายเหตุ..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-[#F5F7F6] text-xs outline-none focus:ring-2 focus:ring-[#0B7A6C]/25" />
               </div>
             </div>
+
+            <!-- Calendar View Container -->
+            <div id="ledger-calendar-wrap" class="hidden space-y-3"></div>
 
             <!-- Date-Grouped Feed Container -->
             <div id="ledger-grouped-feed" class="space-y-4"></div>
@@ -375,6 +386,37 @@
 
             <!-- 2x2 Financial Health KPI Grid -->
             <div id="health-ratios-grid" class="grid grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- Sankey Cashflow + 6-Month Trend Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Sankey Cashflow Diagram -->
+          <div class="lg:col-span-6 native-card p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">แผนภาพกระแสเงินสด (Sankey Cashflow)</h3>
+                <p class="text-[11px] text-slate-400" id="dash-sankey-sub">เส้นทางเงินไหลออกแยกตามกลุ่ม</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-[#F0F7F5] text-[#0B7A6C] text-[10px] font-bold">Flow</span>
+            </div>
+            <div id="dash-sankey-wrap" class="w-full overflow-x-auto no-scrollbar"></div>
+          </div>
+
+          <!-- Monthly Trend Bar Chart -->
+          <div class="lg:col-span-6 native-card p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">เทรนด์รายรับ vs รายจ่ายรายเดือน</h3>
+                <p class="text-[11px] text-slate-400" id="dash-trend-sub">แตะแท่งเดือนเพื่อดูรายละเอียด</p>
+              </div>
+              <div class="flex items-center gap-2 text-[10px] font-semibold">
+                <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>รายรับ</span>
+                <span class="inline-flex items-center gap-1 text-rose-600"><span class="w-2 h-2 rounded-full bg-[#E06D53]"></span>รายจ่าย</span>
+              </div>
+            </div>
+            <div id="dash-trend-wrap" class="w-full"></div>
+            <div id="dash-trend-detail" class="rounded-xl bg-[#F5F7F6] px-3 py-2 text-xs text-slate-600 flex items-center justify-between gap-2"></div>
           </div>
         </div>
 
@@ -981,6 +1023,46 @@
     </form>
   </div>
 
+  <!-- ==================== MODAL 7: MONTHLY BUDGET SETUP ==================== -->
+  <div id="modal-budget" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sheet-backdrop" onclick="if(event.target===this) closeModal('modal-budget')">
+    <form onsubmit="submitBudgetModal(event)" class="sheet-panel bg-white w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] shadow-2xl px-5 pt-3 pb-7 space-y-4">
+      <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">🎯 ตั้งงบประมาณรายเดือน</h3>
+          <p class="text-[11px] text-slate-500">คำนวณ "เหลือใช้ได้วันละกี่บาท" + เส้นเทียบแผนรายวัน</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-budget')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-slate-700">งบรายจ่ายรวมต่อเดือน (จำเป็น + สิ้นเปลือง)</label>
+          <div class="relative mt-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">฿</span>
+            <input id="mb-total" type="number" step="100" min="0" placeholder="เช่น 25000" required class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-[#F5F7F6] text-base font-extrabold tabular-nums text-slate-900 outline-none focus:ring-2 focus:ring-[#0B7A6C]/25" />
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" onclick="document.getElementById('mb-total').value=15000" class="px-2.5 py-1 rounded-full bg-[#F5F7F6] hover:bg-[#E1F0EC] text-[11px] font-semibold text-slate-700 cursor-pointer">฿15,000</button>
+            <button type="button" onclick="document.getElementById('mb-total').value=25000" class="px-2.5 py-1 rounded-full bg-[#F5F7F6] hover:bg-[#E1F0EC] text-[11px] font-semibold text-slate-700 cursor-pointer">฿25,000</button>
+            <button type="button" onclick="document.getElementById('mb-total').value=35000" class="px-2.5 py-1 rounded-full bg-[#F5F7F6] hover:bg-[#E1F0EC] text-[11px] font-semibold text-slate-700 cursor-pointer">฿35,000</button>
+            <button type="button" onclick="document.getElementById('mb-total').value=50000" class="px-2.5 py-1 rounded-full bg-[#F5F7F6] hover:bg-[#E1F0EC] text-[11px] font-semibold text-slate-700 cursor-pointer">฿50,000</button>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">เพดาน "รายจ่ายสิ้นเปลือง" ต่อเดือน (ไม่บังคับ)</label>
+          <div class="relative mt-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">฿</span>
+            <input id="mb-want" type="number" step="100" min="0" placeholder="เช่น 8000 (ปล่อยว่างได้)" class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-[#F5F7F6] text-sm font-bold tabular-nums text-slate-900 outline-none focus:ring-2 focus:ring-amber-400/40" />
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="clearMonthlyBudget()" class="px-4 py-3 rounded-2xl bg-slate-100 text-slate-600 text-xs font-bold cursor-pointer">ปิดงบ</button>
+        <button type="submit" class="flex-1 py-3 rounded-2xl bg-[#0B7A6C] text-white text-sm font-bold cursor-pointer">บันทึกงบประมาณ</button>
+      </div>
+    </form>
+  </div>
+
   <script>
     // ==================== PWA STANDALONE API TRANSPORT SHIM ====================
     const IS_APPS_SCRIPT_HOST = !!(window.google && window.google.script && window.google.script.run);
@@ -1429,15 +1511,20 @@
       initPeriodSelectors(!isInitial);
       if (isInitial) {
         document.getElementById('tx-date').value = todayISO();
+        calYear = data.currentYear;
+        calMonth = data.currentMonth;
+        calSelectedDate = todayISO();
         setTxUser(activeUser);
         setTxScope('กองกลาง');
         setTxGroup('รายจ่ายจำเป็น');
         switchTab('record');
         setDashOwner('all');
+        setLedgerViewMode(ledgerViewMode, true);
       } else {
         populateAccountDropdowns();
       }
 
+      renderHomeBudgetCard();
       renderRecurringViews();
       renderLedgerTable();
       renderDashboard();
@@ -1445,6 +1532,151 @@
       renderLiabilitiesTab();
       renderSettingsTab();
       updateWealthEyeIcons();
+    }
+
+    // ==================== MONTHLY BUDGET & DAILY PACE LINE ====================
+    let ledgerViewMode = localStorage.getItem('fam_ledger_view') || 'list';
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth() + 1;
+    let calSelectedDate = todayISO();
+    let trendBuckets = [];
+    let trendActiveIdx = -1;
+
+    function fmtCompact(n) {
+      const v = Math.abs(Number(n) || 0);
+      if (v >= 1000000) return (v / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (v >= 10000) return (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+      if (v >= 1000) return (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+      return String(Math.round(v));
+    }
+
+    function getBudgetConfig() {
+      return {
+        monthly: Number(localStorage.getItem('fam_budget_monthly')) || 0,
+        want: Number(localStorage.getItem('fam_budget_want')) || 0
+      };
+    }
+
+    function openBudgetModal() {
+      const cfg = getBudgetConfig();
+      document.getElementById('mb-total').value = cfg.monthly || '';
+      document.getElementById('mb-want').value = cfg.want || '';
+      document.getElementById('modal-budget').classList.remove('hidden');
+    }
+
+    function submitBudgetModal(e) {
+      e.preventDefault();
+      const total = Math.max(0, parseFloat(document.getElementById('mb-total').value) || 0);
+      const want = Math.max(0, parseFloat(document.getElementById('mb-want').value) || 0);
+      if (total > 0) localStorage.setItem('fam_budget_monthly', String(total));
+      else localStorage.removeItem('fam_budget_monthly');
+      if (want > 0) localStorage.setItem('fam_budget_want', String(want));
+      else localStorage.removeItem('fam_budget_want');
+      closeModal('modal-budget');
+      renderHomeBudgetCard();
+      showToast(total > 0 ? `🎯 ตั้งงบเดือนละ ฿${fmt(total)} แล้ว!` : 'ปิดการแสดงงบประมาณแล้ว');
+    }
+
+    function clearMonthlyBudget() {
+      localStorage.removeItem('fam_budget_monthly');
+      localStorage.removeItem('fam_budget_want');
+      closeModal('modal-budget');
+      renderHomeBudgetCard();
+      showToast('ปิดงบประมาณรายเดือนแล้ว');
+    }
+
+    function renderHomeBudgetCard() {
+      const el = document.getElementById('home-budget-card');
+      if (!el || !appData) return;
+      const cfg = getBudgetConfig();
+      const curY = appData.currentYear;
+      const curM = appData.currentMonth;
+      const curTxs = (appData.transactions || []).filter(t => t.year === curY && t.month === curM);
+      const spentExp = curTxs.filter(t => t.group === 'รายจ่ายจำเป็น' || t.group === 'รายจ่ายสิ้นเปลือง').reduce((s, t) => s + t.amount, 0);
+      const spentWant = curTxs.filter(t => t.group === 'รายจ่ายสิ้นเปลือง').reduce((s, t) => s + t.amount, 0);
+
+      if (!cfg.monthly || cfg.monthly <= 0) {
+        el.innerHTML = `
+          <div onclick="openBudgetModal()" class="flex items-center justify-between gap-3 cursor-pointer group">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-[#EDF7F5] text-[#0B7A6C] flex items-center justify-center shrink-0 text-base">🎯</div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900">ตั้งงบรายเดือน · Daily Pace Line</div>
+                <div class="text-[11px] text-slate-500 truncate">ดูได้ทันทีว่าเดือนนี้ "เหลือใช้ได้อีกวันละกี่บาท"</div>
+              </div>
+            </div>
+            <span class="shrink-0 px-3 py-1.5 rounded-full bg-[#052E2B] text-[#F4D99E] text-[11px] font-bold group-hover:bg-[#094D46] transition">ตั้งงบ</span>
+          </div>`;
+        return;
+      }
+
+      const now = new Date();
+      const daysInMonth = new Date(curY, curM, 0).getDate();
+      const todayDay = (now.getFullYear() === curY && (now.getMonth() + 1) === curM) ? now.getDate() : daysInMonth;
+      const daysLeft = Math.max(1, daysInMonth - todayDay + 1);
+      const remaining = cfg.monthly - spentExp;
+      const dailySafe = remaining > 0 ? (remaining / daysLeft) : 0;
+      const spentPct = Math.min(100, Math.round((spentExp / cfg.monthly) * 100));
+      const todayPct = Math.min(98, Math.max(2, Math.round((todayDay / daysInMonth) * 100)));
+
+      let statusTxt = 'อยู่ในแผน · ประหยัดกว่าเป้า';
+      let statusCls = 'bg-emerald-50 text-emerald-700';
+      let barCls = 'bg-[#0B7A6C]';
+      if (remaining < 0) {
+        statusTxt = `เกินงบแล้ว ฿${fmt(Math.abs(remaining))}`;
+        statusCls = 'bg-rose-50 text-rose-700';
+        barCls = 'bg-rose-500';
+      } else if (spentPct > todayPct + 5) {
+        statusTxt = 'ใช้เร็วกว่าแผน';
+        statusCls = 'bg-amber-50 text-amber-800';
+        barCls = 'bg-amber-400';
+      }
+
+      let wantRow = '';
+      if (cfg.want > 0) {
+        const wPct = Math.min(100, Math.round((spentWant / cfg.want) * 100));
+        const wOver = spentWant > cfg.want;
+        wantRow = `
+          <div class="pt-2.5 border-t border-slate-100 space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-500 font-medium">เพดานรายจ่ายสิ้นเปลือง</span>
+              <span class="font-bold tabular-nums ${wOver ? 'text-rose-600' : 'text-amber-700'}">฿${fmt(spentWant)} / ฿${fmt(cfg.want)} (${wPct}%)</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full ${wOver ? 'bg-rose-500' : 'bg-amber-400'}" style="width:${wPct}%"></div>
+            </div>
+          </div>`;
+      }
+
+      el.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-semibold text-slate-500">${remaining >= 0 ? `เหลือใช้ได้อีกวันละ (${daysLeft} วัน)` : 'สถานะงบเดือนนี้'}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusCls}">${statusTxt}</span>
+            </div>
+            <div class="text-2xl font-extrabold tabular-nums mt-0.5 ${remaining >= 0 ? 'text-[#052E2B]' : 'text-rose-600'}">
+              ${remaining >= 0 ? '฿' + fmt(Math.floor(dailySafe)) + '<span class="text-xs font-semibold text-slate-400"> / วัน</span>' : '-฿' + fmt(Math.abs(remaining))}
+            </div>
+          </div>
+          <button type="button" onclick="openBudgetModal()" class="px-2.5 py-1 rounded-full bg-[#F5F7F6] hover:bg-[#E1F0EC] text-[11px] font-bold text-slate-600 cursor-pointer shrink-0">แก้ยอดงบ</button>
+        </div>
+
+        <!-- Daily Pace Line Bar -->
+        <div class="space-y-1.5 pt-0.5">
+          <div class="relative pt-3.5">
+            <div class="absolute top-0 -translate-x-1/2 text-[9px] font-bold text-slate-500 whitespace-nowrap" style="left:${todayPct}%">วันนี้ (${todayDay})</div>
+            <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden relative">
+              <div class="h-full rounded-full ${barCls} transition-all" style="width:${spentPct}%"></div>
+            </div>
+            <div class="absolute bottom-0 w-0.5 h-3.5 bg-slate-800 rounded-full -translate-x-1/2" style="left:${todayPct}%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+            <span>ใช้ไป <b class="text-slate-800">฿${fmt(spentExp)}</b> (${spentPct}%)</span>
+            <span>งบ <b class="text-slate-800">฿${fmt(cfg.monthly)}</b></span>
+          </div>
+        </div>
+        ${wantRow}`;
     }
 
     function initPeriodSelectors(keepSelection) {
@@ -1926,7 +2158,180 @@
       }
     }
 
-    // ==================== DATE-GROUPED TRANSACTION FEED ====================
+    // ==================== DATE-GROUPED FEED & CALENDAR VIEW ====================
+    function setLedgerViewMode(mode, skipRender) {
+      ledgerViewMode = mode === 'calendar' ? 'calendar' : 'list';
+      localStorage.setItem('fam_ledger_view', ledgerViewMode);
+      const bList = document.getElementById('btn-view-list');
+      const bCal = document.getElementById('btn-view-calendar');
+      if (bList && bCal) {
+        bList.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ' +
+          (ledgerViewMode === 'list' ? 'bg-white text-[#052E2B] shadow-xs' : 'text-slate-500');
+        bCal.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ' +
+          (ledgerViewMode === 'calendar' ? 'bg-white text-[#052E2B] shadow-xs' : 'text-slate-500');
+      }
+      const calWrap = document.getElementById('ledger-calendar-wrap');
+      const feedWrap = document.getElementById('ledger-grouped-feed');
+      if (calWrap && feedWrap) {
+        calWrap.classList.toggle('hidden', ledgerViewMode !== 'calendar');
+        feedWrap.classList.toggle('hidden', ledgerViewMode === 'calendar');
+      }
+      if (!skipRender) renderLedgerTable();
+    }
+
+    function onFilterMonthChanged() {
+      const fM = document.getElementById('flt-month').value;
+      if (fM && fM !== 'all') {
+        const [y, m] = fM.split('-').map(Number);
+        if (y && m) { calYear = y; calMonth = m; }
+      }
+      renderLedgerTable();
+    }
+
+    function shiftCalendarMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 1) { calMonth = 12; calYear -= 1; }
+      if (calMonth > 12) { calMonth = 1; calYear += 1; }
+      const ym = `${calYear}-${calMonth}`;
+      const fltM = document.getElementById('flt-month');
+      if (fltM && [...fltM.options].some(o => o.value === ym)) fltM.value = ym;
+      calSelectedDate = `${calYear}-${String(calMonth).padStart(2, '0')}-01`;
+      renderLedgerTable();
+    }
+
+    function selectCalendarDay(iso) {
+      calSelectedDate = iso;
+      renderLedgerTable();
+    }
+
+    function quickAddForDate(iso) {
+      document.getElementById('tx-date').value = iso || todayISO();
+      openTxSheet('manual');
+    }
+
+    function buildTxRowHtml(t) {
+      const ic = getCategoryIconBadge(t.group, t.category);
+      const amtClass = t.group === 'รายรับ' ? 'text-emerald-600'
+        : (t.group === 'ออมและลงทุน' ? 'text-indigo-600'
+        : (t.group === 'โอนย้าย' ? 'text-slate-600' : 'text-slate-900'));
+      const prefix = t.group === 'รายรับ' ? '+' : (t.group === 'โอนย้าย' ? '' : '-');
+      const scopeTxt = t.scope === 'กองกลาง' ? 'ครอบครัว' : 'ส่วนตัว';
+      const acct = t.sourceAccount && t.destAccount ? `${t.sourceAccount} → ${t.destAccount}` : (t.sourceAccount || t.destAccount || '');
+      const isLuxury = t.group === 'รายจ่ายสิ้นเปลือง';
+      return `
+        <div onclick="openEditTxModal('${esc(t.refId)}', ${t.rowNumber})" class="px-4 py-3.5 hover:bg-slate-50/80 active:bg-slate-100/70 transition cursor-pointer flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full ${ic.bg} flex items-center justify-center shrink-0">${ic.svg}</div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">${esc(t.title)}</div>
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 flex-wrap">
+                <span class="font-medium text-slate-600">${esc(t.user)}</span>
+                <span>·</span>
+                <span class="${t.scope === 'กองกลาง' ? 'text-[#0B7A6C] font-medium' : ''}">${scopeTxt}</span>
+                ${isLuxury ? '<span class="px-1.5 py-0.2 rounded-full bg-amber-50 text-amber-700 text-[10px] font-semibold">สิ้นเปลือง</span>' : ''}
+                ${acct ? `<span class="text-slate-400 truncate">· ${esc(acct)}</span>` : ''}
+              </div>
+              ${t.note ? `<div class="text-[11px] text-slate-400 truncate mt-0.5">${esc(t.note)}</div>` : ''}
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-sm font-extrabold tabular-nums ${amtClass}">${prefix}฿${fmt(t.amount)}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${esc(t.category ? t.category.split('/')[0].trim() : t.group)}</div>
+          </div>
+        </div>`;
+    }
+
+    function renderCalendarView(filteredWithoutMonth) {
+      const wrap = document.getElementById('ledger-calendar-wrap');
+      if (!wrap) return;
+      const monthRows = filteredWithoutMonth.filter(t => t.year === calYear && t.month === calMonth);
+      const byDay = {};
+      let maxDayOut = 0;
+      let mIn = 0, mOut = 0;
+      monthRows.forEach(t => {
+        const dKey = t.date || '';
+        if (!byDay[dKey]) byDay[dKey] = { inc: 0, exp: 0, items: [] };
+        byDay[dKey].items.push(t);
+        if (t.group === 'รายรับ') { byDay[dKey].inc += t.amount; mIn += t.amount; }
+        else if (t.group === 'รายจ่ายจำเป็น' || t.group === 'รายจ่ายสิ้นเปลือง') {
+          byDay[dKey].exp += t.amount; mOut += t.amount;
+          if (byDay[dKey].exp > maxDayOut) maxDayOut = byDay[dKey].exp;
+        }
+      });
+
+      const firstDow = new Date(calYear, calMonth - 1, 1).getDay();
+      const daysInMo = new Date(calYear, calMonth, 0).getDate();
+      const todayStr = todayISO();
+      const ymPrefix = `${calYear}-${String(calMonth).padStart(2, '0')}-`;
+      if (!calSelectedDate || !calSelectedDate.startsWith(ymPrefix)) {
+        calSelectedDate = todayStr.startsWith(ymPrefix) ? todayStr : (ymPrefix + '01');
+      }
+
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) cells.push('<div></div>');
+      for (let d = 1; d <= daysInMo; d++) {
+        const iso = ymPrefix + String(d).padStart(2, '0');
+        const info = byDay[iso];
+        const isToday = iso === todayStr;
+        const isSel = iso === calSelectedDate;
+        const heavy = info && maxDayOut > 0 && info.exp >= maxDayOut * 0.65 && info.exp >= 500;
+        const cellBg = isSel
+          ? 'bg-[#052E2B] text-white shadow-sm'
+          : (heavy ? 'bg-rose-50/75 hover:bg-rose-50 text-slate-800'
+          : (isToday ? 'bg-[#EDF7F5] text-[#052E2B] ring-1 ring-[#0B7A6C]/50' : 'bg-[#FAFBFB] hover:bg-slate-100/80 text-slate-700'));
+        const incHtml = info && info.inc > 0
+          ? `<div class="text-[9px] leading-tight font-bold tabular-nums truncate w-full text-center ${isSel ? 'text-emerald-300' : 'text-emerald-600'}">+${fmtCompact(info.inc)}</div>` : '';
+        const expHtml = info && info.exp > 0
+          ? `<div class="text-[9px] leading-tight font-bold tabular-nums truncate w-full text-center ${isSel ? 'text-[#F4D99E]' : 'text-rose-600'}">-${fmtCompact(info.exp)}</div>` : '';
+        const dotOnly = info && !info.inc && !info.exp && info.items.length
+          ? `<div class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-indigo-300' : 'bg-indigo-500'}"></div>` : '';
+
+        cells.push(`
+          <button type="button" onclick="selectCalendarDay('${iso}')" class="min-h-[54px] rounded-xl p-1 flex flex-col items-center justify-between transition cursor-pointer ${cellBg}">
+            <span class="text-[11px] font-bold tabular-nums">${d}</span>
+            <div class="w-full flex flex-col items-center gap-0.5">${incHtml}${expHtml}${dotOnly}</div>
+          </button>`);
+      }
+
+      const selInfo = byDay[calSelectedDate] || { inc: 0, exp: 0, items: [] };
+      const selItems = [...selInfo.items].sort((a, b) => b.rowNumber - a.rowNumber);
+
+      wrap.innerHTML = `
+        <div class="native-card p-3.5 sm:p-4 space-y-3">
+          <!-- Calendar Month Header -->
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="shiftCalendarMonth(-1)" class="w-8 h-8 rounded-full bg-[#F5F7F6] hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">‹</button>
+            <div class="text-center">
+              <div class="text-sm font-bold text-slate-900">${TH_MONTHS[calMonth - 1]} ${calYear} (พ.ศ. ${calYear + 543})</div>
+              <div class="text-[10px] text-slate-500 tabular-nums">รับ <b class="text-emerald-600">+฿${fmt(mIn)}</b> · จ่าย <b class="text-rose-600">-฿${fmt(mOut)}</b></div>
+            </div>
+            <button type="button" onclick="shiftCalendarMonth(1)" class="w-8 h-8 rounded-full bg-[#F5F7F6] hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">›</button>
+          </div>
+
+          <!-- Weekday Labels -->
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+            <span class="text-rose-400">อา</span><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span class="text-sky-500">ส</span>
+          </div>
+
+          <!-- Day Grid -->
+          <div class="grid grid-cols-7 gap-1">${cells.join('')}</div>
+        </div>
+
+        <!-- Selected Day Transactions -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <div>
+              <span class="text-xs font-bold text-slate-800">${esc(fmtDateGroupHeader(calSelectedDate))}</span>
+              <span class="text-[11px] text-slate-400 ml-1.5">(${selItems.length} รายการ${selInfo.exp > 0 ? ' · -฿' + fmt(selInfo.exp) : ''})</span>
+            </div>
+            <button type="button" onclick="quickAddForDate('${calSelectedDate}')" class="px-2.5 py-1 rounded-full bg-[#EDF7F5] text-[#052E2B] text-[11px] font-bold hover:bg-[#D9EFEA] cursor-pointer">+ จดวันนี้</button>
+          </div>
+          <div class="native-card divide-y divide-slate-100 overflow-hidden">
+            ${selItems.length ? selItems.map(buildTxRowHtml).join('') : '<div class="py-7 text-center text-xs text-slate-400">ไม่มีรายการในวันที่เลือก</div>'}
+          </div>
+        </div>`;
+    }
+
     function renderLedgerTable() {
       if (!appData) return;
       const fM = document.getElementById('flt-month').value;
@@ -1934,8 +2339,7 @@
       const fG = document.getElementById('flt-group').value;
       const q = document.getElementById('flt-q').value.trim().toLowerCase();
 
-      const rows = (appData.transactions || []).filter(t => {
-        if (fM !== 'all' && `${t.year}-${t.month}` !== fM) return false;
+      const filteredNoMonth = (appData.transactions || []).filter(t => {
         if (fO === 'ชัช-ส่วนตัว' && !(t.user === 'ชัช' && t.scope === 'ส่วนตัว')) return false;
         if (fO === 'แหม่ม-ส่วนตัว' && !(t.user === 'แหม่ม' && t.scope === 'ส่วนตัว')) return false;
         if (fO === 'ชัช' && t.user !== 'ชัช') return false;
@@ -1944,11 +2348,20 @@
         if (fG !== 'all' && t.group !== fG) return false;
         if (q && !(t.title + ' ' + t.category + ' ' + t.note + ' ' + t.sourceAccount + ' ' + t.destAccount).toLowerCase().includes(q)) return false;
         return true;
-      }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.rowNumber - a.rowNumber);
+      });
+
+      const rows = filteredNoMonth
+        .filter(t => fM === 'all' || `${t.year}-${t.month}` === fM)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.rowNumber - a.rowNumber);
 
       const sumOut = rows.filter(t => t.group === 'รายจ่ายจำเป็น' || t.group === 'รายจ่ายสิ้นเปลือง').reduce((s, t) => s + t.amount, 0);
       const sub = document.getElementById('ledger-count-sub');
       if (sub) sub.textContent = `${rows.length} รายการ · รายจ่าย ฿${fmt(sumOut)}`;
+
+      if (ledgerViewMode === 'calendar') {
+        renderCalendarView(filteredNoMonth);
+        return;
+      }
 
       const feed = document.getElementById('ledger-grouped-feed');
       if (!rows.length) {
@@ -1963,7 +2376,6 @@
         return;
       }
 
-      // Group by ISO date
       const groups = [];
       const map = {};
       rows.forEach(t => {
@@ -1973,48 +2385,14 @@
         if (t.group === 'รายจ่ายจำเป็น' || t.group === 'รายจ่ายสิ้นเปลือง') map[key].dayOut += t.amount;
       });
 
-      feed.innerHTML = groups.map(g => {
-        const itemsHtml = g.items.map(t => {
-          const ic = getCategoryIconBadge(t.group, t.category);
-          const amtClass = t.group === 'รายรับ' ? 'text-emerald-600'
-            : (t.group === 'ออมและลงทุน' ? 'text-indigo-600'
-            : (t.group === 'โอนย้าย' ? 'text-slate-600' : 'text-slate-900'));
-          const prefix = t.group === 'รายรับ' ? '+' : (t.group === 'โอนย้าย' ? '' : '-');
-          const scopeTxt = t.scope === 'กองกลาง' ? 'ครอบครัว' : 'ส่วนตัว';
-          const acct = t.sourceAccount && t.destAccount ? `${t.sourceAccount} → ${t.destAccount}` : (t.sourceAccount || t.destAccount || '');
-          const isLuxury = t.group === 'รายจ่ายสิ้นเปลือง';
-          return `
-            <div onclick="openEditTxModal('${esc(t.refId)}', ${t.rowNumber})" class="px-4 py-3.5 hover:bg-slate-50/80 active:bg-slate-100/70 transition cursor-pointer flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-full ${ic.bg} flex items-center justify-center shrink-0">${ic.svg}</div>
-                <div class="min-w-0">
-                  <div class="text-sm font-bold text-slate-900 truncate">${esc(t.title)}</div>
-                  <div class="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 flex-wrap">
-                    <span class="font-medium text-slate-600">${esc(t.user)}</span>
-                    <span>·</span>
-                    <span class="${t.scope === 'กองกลาง' ? 'text-[#0B7A6C] font-medium' : ''}">${scopeTxt}</span>
-                    ${isLuxury ? '<span class="px-1.5 py-0.2 rounded-full bg-amber-50 text-amber-700 text-[10px] font-semibold">สิ้นเปลือง</span>' : ''}
-                    ${acct ? `<span class="text-slate-400 truncate">· ${esc(acct)}</span>` : ''}
-                  </div>
-                  ${t.note ? `<div class="text-[11px] text-slate-400 truncate mt-0.5">${esc(t.note)}</div>` : ''}
-                </div>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm font-extrabold tabular-nums ${amtClass}">${prefix}฿${fmt(t.amount)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${esc(t.category ? t.category.split('/')[0].trim() : t.group)}</div>
-              </div>
-            </div>`;
-        }).join('');
-
-        return `
-          <div class="space-y-2">
-            <div class="flex items-center justify-between px-1">
-              <span class="text-xs font-bold text-slate-700">${esc(fmtDateGroupHeader(g.date))}</span>
-              ${g.dayOut > 0 ? `<span class="text-[11px] font-semibold text-slate-400 tabular-nums">-฿${fmt(g.dayOut)}</span>` : ''}
-            </div>
-            <div class="native-card divide-y divide-slate-100 overflow-hidden">${itemsHtml}</div>
-          </div>`;
-      }).join('');
+      feed.innerHTML = groups.map(g => `
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-bold text-slate-700">${esc(fmtDateGroupHeader(g.date))}</span>
+            ${g.dayOut > 0 ? `<span class="text-[11px] font-semibold text-slate-400 tabular-nums">-฿${fmt(g.dayOut)}</span>` : ''}
+          </div>
+          <div class="native-card divide-y divide-slate-100 overflow-hidden">${g.items.map(buildTxRowHtml).join('')}</div>
+        </div>`).join('');
     }
 
     // ==================== EDIT TRANSACTION MODAL ====================
@@ -2335,6 +2713,162 @@
           <div class="text-xs font-medium text-slate-500">${b.lbl}</div>
           <div class="text-base font-extrabold tabular-nums sm:mt-1">฿${fmt(b.val)}</div>
         </div>`).join('');
+
+      renderSankeyCashflow(income, needExp, wantExp, debtPay, saveInv);
+      renderMonthlyTrendChart(yr, mo);
+    }
+
+    function renderSankeyCashflow(income, needExp, wantExp, debtPay, saveInv) {
+      const wrap = document.getElementById('dash-sankey-wrap');
+      const sub = document.getElementById('dash-sankey-sub');
+      if (!wrap) return;
+      const totalOut = needExp + wantExp + debtPay + saveInv;
+      const base = Math.max(income, totalOut);
+      if (base <= 0) {
+        if (sub) sub.textContent = 'ยังไม่มีข้อมูลกระแสเงินสดในช่วงที่เลือก';
+        wrap.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">บันทึกข้อมูลรายรับ/รายจ่ายเพื่อดูแผนภาพสายน้ำกระแสเงินสด</div>';
+        return;
+      }
+
+      const surplus = Math.max(0, income - totalOut);
+      const sourceLabel = income >= totalOut ? 'รายรับรวม' : 'กระแสเงินออกรวม';
+      if (sub) sub.textContent = `${sourceLabel} ฿${fmt(base)}`;
+
+      const flows = [
+        { lbl: 'รายจ่ายจำเป็น', val: needExp, color: '#0F6E56' },
+        { lbl: 'สิ้นเปลือง', val: wantExp, color: '#D4A74A' },
+        { lbl: 'จ่ายหนี้', val: debtPay, color: '#E06D53' },
+        { lbl: 'ออม/ลงทุน', val: saveInv, color: '#4E639F' },
+        { lbl: 'เงินสดคงเหลือ', val: surplus, color: '#10B981' }
+      ].filter(f => f.val > 0);
+
+      const H = Math.max(176, flows.length * 40 + 24);
+      const topPad = 14, botPad = 14, availH = H - topPad - botPad;
+      const gap = 10;
+      const totalGaps = Math.max(0, flows.length - 1) * gap;
+      const usableH = Math.max(40, availH - totalGaps);
+
+      // Compute right-hand node heights (minimum 16px so labels never collide)
+      const rawHeights = flows.map(f => Math.max(16, (f.val / base) * usableH));
+      const sumRaw = rawHeights.reduce((s, h) => s + h, 0);
+      const scale = sumRaw > usableH ? (usableH / sumRaw) : 1;
+      const rightHeights = rawHeights.map(h => h * scale);
+
+      const leftX = 10, leftW = 14, rightX = 178, rightW = 12;
+      const leftH = Math.max(48, usableH * 0.9);
+      const leftY0 = topPad + (availH - leftH) / 2;
+
+      let curLY = leftY0;
+      let curRY = topPad + Math.max(0, (availH - (rightHeights.reduce((s, h) => s + h, 0) + totalGaps)) / 2);
+
+      let pathsHtml = '';
+      let nodesHtml = '';
+      flows.forEach((f, idx) => {
+        const lh = (f.val / base) * leftH;
+        const rh = rightHeights[idx];
+        const x1 = leftX + leftW, x2 = rightX;
+        const mx = (x1 + x2) / 2;
+        const d = [
+          `M ${x1} ${curLY.toFixed(1)}`,
+          `C ${mx} ${curLY.toFixed(1)}, ${mx} ${curRY.toFixed(1)}, ${x2} ${curRY.toFixed(1)}`,
+          `L ${x2} ${(curRY + rh).toFixed(1)}`,
+          `C ${mx} ${(curRY + rh).toFixed(1)}, ${mx} ${(curLY + lh).toFixed(1)}, ${x1} ${(curLY + lh).toFixed(1)}`,
+          'Z'
+        ].join(' ');
+        pathsHtml += `<path d="${d}" fill="${f.color}" fill-opacity="0.28"/>`;
+        const pct = Math.round((f.val / base) * 100);
+        const midY = curRY + rh / 2;
+        nodesHtml += `
+          <rect x="${rightX}" y="${curRY.toFixed(1)}" width="${rightW}" height="${rh.toFixed(1)}" rx="4" fill="${f.color}"/>
+          <text x="${rightX + rightW + 8}" y="${(midY - 2).toFixed(1)}" font-size="11" font-weight="700" fill="#0F172A">${esc(f.lbl)}</text>
+          <text x="${rightX + rightW + 8}" y="${(midY + 11).toFixed(1)}" font-size="10" font-weight="600" fill="#64748B">฿${fmt(f.val)} (${pct}%)</text>`;
+        curLY += lh;
+        curRY += rh + gap;
+      });
+
+      const leftBar = `
+        <rect x="${leftX}" y="${leftY0.toFixed(1)}" width="${leftW}" height="${leftH.toFixed(1)}" rx="5" fill="#052E2B"/>
+        <text x="${leftX}" y="${Math.max(10, leftY0 - 5).toFixed(1)}" font-size="10" font-weight="700" fill="#052E2B">${sourceLabel} ฿${fmt(base)}</text>`;
+
+      wrap.innerHTML = `<svg viewBox="0 0 360 ${H}" class="w-full h-auto">${pathsHtml}${leftBar}${nodesHtml}</svg>`;
+    }
+
+    function renderMonthlyTrendChart(yr, mo) {
+      const wrap = document.getElementById('dash-trend-wrap');
+      if (!wrap || !appData) return;
+
+      const scoped = (appData.transactions || []).filter(t => {
+        if (dashOwnerFilter === 'กองกลาง' && t.scope !== 'กองกลาง') return false;
+        if (dashOwnerFilter === 'ส่วนตัว' && t.scope !== 'ส่วนตัว') return false;
+        if (dashOwnerFilter === 'ชัช-ส่วนตัว' && !(t.user === 'ชัช' && t.scope === 'ส่วนตัว')) return false;
+        if (dashOwnerFilter === 'แหม่ม-ส่วนตัว' && !(t.user === 'แหม่ม' && t.scope === 'ส่วนตัว')) return false;
+        return true;
+      });
+
+      // Build 6-month rolling window ending at selected month (or latest 6 months of year for YTD)
+      const endM = mo === 'all' ? (yr === appData.currentYear ? appData.currentMonth : 12) : Number(mo);
+      const buckets = [];
+      for (let i = 5; i >= 0; i--) {
+        let m = endM - i;
+        let y = yr;
+        while (m <= 0) { m += 12; y -= 1; }
+        const mTxs = scoped.filter(t => t.year === y && t.month === m);
+        const inc = mTxs.filter(t => t.group === 'รายรับ').reduce((s, t) => s + t.amount, 0);
+        const exp = mTxs.filter(t => t.group === 'รายจ่ายจำเป็น' || t.group === 'รายจ่ายสิ้นเปลือง').reduce((s, t) => s + t.amount, 0);
+        const sav = mTxs.filter(t => t.group === 'ออมและลงทุน').reduce((s, t) => s + t.amount, 0);
+        const debt = mTxs.filter(t => t.group === 'จ่ายหนี้').reduce((s, t) => s + t.amount, 0);
+        buckets.push({ y, m, lbl: TH_MONTHS[m - 1], inc, exp, sav, debt });
+      }
+      trendBuckets = buckets;
+      trendActiveIdx = buckets.length - 1;
+
+      const maxVal = Math.max(100, ...buckets.map(b => Math.max(b.inc, b.exp)));
+      const W = 360, H = 164, padTop = 22, padBot = 28, chartH = H - padTop - padBot;
+      const slotW = (W - 24) / buckets.length;
+
+      let gridHtml = '';
+      [0.25, 0.5, 0.75, 1].forEach(f => {
+        const y = padTop + chartH * (1 - f);
+        gridHtml += `<line x1="12" y1="${y.toFixed(1)}" x2="${W - 12}" y2="${y.toFixed(1)}" stroke="#E8EEEC" stroke-dasharray="3 3" stroke-width="1"/>`;
+      });
+
+      let barsHtml = '';
+      buckets.forEach((b, idx) => {
+        const cx = 12 + slotW * idx + slotW / 2;
+        const barW = 14;
+        const incH = b.inc > 0 ? Math.max(4, (b.inc / maxVal) * chartH) : 0;
+        const expH = b.exp > 0 ? Math.max(4, (b.exp / maxVal) * chartH) : 0;
+        const incY = padTop + chartH - incH;
+        const expY = padTop + chartH - expH;
+        const isLast = idx === trendActiveIdx;
+
+        barsHtml += `
+          <g onclick="selectTrendMonth(${idx})" style="cursor:pointer">
+            <rect x="${(cx - slotW / 2 + 2).toFixed(1)}" y="${padTop - 4}" width="${(slotW - 4).toFixed(1)}" height="${(chartH + 24).toFixed(1)}" rx="10" fill="${isLast ? '#F0F7F5' : 'transparent'}" class="trend-bg-rect" data-tidx="${idx}"/>
+            ${incH > 0 ? `<rect x="${(cx - barW - 2).toFixed(1)}" y="${incY.toFixed(1)}" width="${barW}" height="${incH.toFixed(1)}" rx="4" fill="#10B981"/>` : `<rect x="${(cx - barW - 2).toFixed(1)}" y="${(padTop + chartH - 2).toFixed(1)}" width="${barW}" height="2" rx="1" fill="#D1FAE5"/>`}
+            ${expH > 0 ? `<rect x="${(cx + 2).toFixed(1)}" y="${expY.toFixed(1)}" width="${barW}" height="${expH.toFixed(1)}" rx="4" fill="#E06D53"/>` : `<rect x="${(cx + 2).toFixed(1)}" y="${(padTop + chartH - 2).toFixed(1)}" width="${barW}" height="2" rx="1" fill="#FDE4DC"/>`}
+            ${expH > 0 ? `<text x="${(cx + 2 + barW / 2).toFixed(1)}" y="${Math.max(11, expY - 4).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#B45309">${fmtCompact(b.exp)}</text>` : ''}
+            <text x="${cx.toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="10.5" font-weight="${isLast ? '800' : '600'}" fill="${isLast ? '#052E2B' : '#64748B'}">${b.lbl}</text>
+          </g>`;
+      });
+
+      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">${gridHtml}${barsHtml}</svg>`;
+      selectTrendMonth(trendActiveIdx);
+    }
+
+    function selectTrendMonth(idx) {
+      const b = trendBuckets[idx];
+      if (!b) return;
+      trendActiveIdx = idx;
+      document.querySelectorAll('.trend-bg-rect').forEach(r => {
+        r.setAttribute('fill', Number(r.dataset.tidx) === idx ? '#EDF7F5' : 'transparent');
+      });
+      const det = document.getElementById('dash-trend-detail');
+      if (det) {
+        det.innerHTML = `
+          <span class="font-bold text-slate-800">${b.lbl} ${b.y}</span>
+          <span class="tabular-nums">รับ <b class="text-emerald-600">+฿${fmt(b.inc)}</b> · จ่าย <b class="text-rose-600">-฿${fmt(b.exp)}</b>${b.sav > 0 ? ` · ออม <b class="text-indigo-600">฿${fmt(b.sav)}</b>` : ''}</span>`;
+      }
     }
 
     // ==================== ASSETS TAB ====================

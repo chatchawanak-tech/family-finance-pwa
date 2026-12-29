@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chatch-mam-finance-v7';
+const CACHE_NAME = 'chatch-mam-finance-v8';
 const APP_SHELL = [
   './',
   './index.html',
