@@ -1025,18 +1025,18 @@
 
   <!-- ==================== MODAL 7: MONTHLY BUDGET SETUP ==================== -->
   <div id="modal-budget" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sheet-backdrop" onclick="if(event.target===this) closeModal('modal-budget')">
-    <form onsubmit="submitBudgetModal(event)" class="sheet-panel bg-white w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] shadow-2xl px-5 pt-3 pb-7 space-y-4">
+    <form onsubmit="submitBudgetModal(event)" class="sheet-panel bg-white w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[92vh] overflow-y-auto px-5 pt-3 pb-7 space-y-4">
       <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto"></div>
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-900">🎯 ตั้งงบประมาณรายเดือน</h3>
-          <p class="text-[11px] text-slate-500">คำนวณ "เหลือใช้ได้วันละกี่บาท" + เส้นเทียบแผนรายวัน</p>
+          <h3 class="text-base font-bold text-slate-900">🎯 ตั้งงบประมาณรายรอบ</h3>
+          <p class="text-[11px] text-slate-500">เลือกวันตัดรอบตามวันเงินเดือนออก + คำนวณยอดเหลือรายวัน</p>
         </div>
         <button type="button" onclick="closeModal('modal-budget')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">✕</button>
       </div>
-      <div class="space-y-3">
+      <div class="space-y-3.5">
         <div>
-          <label class="text-xs font-bold text-slate-700">งบรายจ่ายรวมต่อเดือน (จำเป็น + สิ้นเปลือง)</label>
+          <label class="text-xs font-bold text-slate-700">งบรายจ่ายรวมต่อรอบ (จำเป็น + สิ้นเปลือง)</label>
           <div class="relative mt-1">
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">฿</span>
             <input id="mb-total" type="number" step="100" min="0" placeholder="เช่น 25000" required class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-[#F5F7F6] text-base font-extrabold tabular-nums text-slate-900 outline-none focus:ring-2 focus:ring-[#0B7A6C]/25" />
@@ -1049,11 +1049,35 @@
           </div>
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-700">เพดาน "รายจ่ายสิ้นเปลือง" ต่อเดือน (ไม่บังคับ)</label>
+          <label class="text-xs font-bold text-slate-700">เพดาน "รายจ่ายสิ้นเปลือง" ต่อรอบ (ไม่บังคับ)</label>
           <div class="relative mt-1">
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">฿</span>
             <input id="mb-want" type="number" step="100" min="0" placeholder="เช่น 8000 (ปล่อยว่างได้)" class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-[#F5F7F6] text-sm font-bold tabular-nums text-slate-900 outline-none focus:ring-2 focus:ring-amber-400/40" />
           </div>
+        </div>
+
+        <!-- Custom Budget Cycle / Payday Section -->
+        <div class="p-3.5 rounded-2xl bg-[#F5F7F6] border border-[#E5ECE9] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-slate-800">🗓️ วันเริ่มรอบงบ (วันเงินเดือนออก)</label>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-slate-500">ทุกวันที่</span>
+              <input id="mb-start-day" type="number" min="1" max="31" value="1" oninput="updateBudgetCyclePreview()" class="w-14 px-2 py-1 rounded-lg bg-white border border-slate-200 text-center text-sm font-extrabold tabular-nums text-[#052E2B] outline-none focus:ring-2 focus:ring-[#0B7A6C]/25" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="presetBudgetStartDay(1, false)" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-[#0B7A6C] text-[11px] font-semibold text-slate-700 cursor-pointer">วันที่ 1 (ปฏิทิน)</button>
+            <button type="button" onclick="presetBudgetStartDay(25, true)" class="px-2.5 py-1 rounded-full bg-[#EDF7F5] border border-[#0B7A6C]/40 hover:bg-[#DCF1EC] text-[11px] font-bold text-[#052E2B] cursor-pointer">วันที่ 25 (เงินเดือน)</button>
+            <button type="button" onclick="presetBudgetStartDay(28, true)" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-[#0B7A6C] text-[11px] font-semibold text-slate-700 cursor-pointer">วันที่ 28</button>
+            <button type="button" onclick="presetBudgetStartDay(31, true)" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-[#0B7A6C] text-[11px] font-semibold text-slate-700 cursor-pointer">สิ้นเดือน</button>
+          </div>
+          <label class="flex items-start gap-2 pt-0.5 cursor-pointer select-none">
+            <input id="mb-shift-holiday" type="checkbox" onchange="updateBudgetCyclePreview()" class="mt-0.5 w-4 h-4 rounded accent-[#0B7A6C]" />
+            <span class="text-[11px] text-slate-600 leading-snug">
+              <b class="text-slate-800">เลื่อนเป็นวันทำการก่อนหน้า</b> หากตรงวันหยุด (เสาร์–อาทิตย์ / นักขัตฤกษ์)
+            </span>
+          </label>
+          <div id="mb-cycle-preview" class="text-[11px] font-semibold text-[#0B7A6C] bg-white/90 rounded-xl px-3 py-2 border border-[#DCEAE6]"></div>
         </div>
       </div>
       <div class="flex gap-2 pt-1">
@@ -1676,17 +1700,130 @@
       return String(Math.round(v));
     }
 
+    // Thai fixed public holidays (MM-DD) for "last working day before holiday" payday shifting
+    const TH_FIXED_HOLIDAYS = new Set([
+      '01-01', '04-06', '04-13', '04-14', '04-15', '05-01', '05-04',
+      '06-03', '07-28', '08-12', '10-13', '10-23', '12-05', '12-10', '12-31'
+    ]);
+
+    function pad2_(n) { return String(n).padStart(2, '0'); }
+    function dateToISO_(d) { return `${d.getFullYear()}-${pad2_(d.getMonth() + 1)}-${pad2_(d.getDate())}`; }
+    function fmtShortThDate_(d) { return `${d.getDate()} ${TH_MONTHS[d.getMonth()]}`; }
+
+    function resolvePaydayDate_(year, month1, startDay, shiftHoliday) {
+      const daysInM = new Date(year, month1, 0).getDate();
+      const targetDay = Math.min(Math.max(1, startDay), daysInM);
+      const d = new Date(year, month1 - 1, targetDay);
+      if (shiftHoliday && startDay > 1) {
+        let guard = 0;
+        while (guard < 10) {
+          const dow = d.getDay(); // 0=Sun, 6=Sat
+          const mmdd = `${pad2_(d.getMonth() + 1)}-${pad2_(d.getDate())}`;
+          if (dow === 0 || dow === 6 || TH_FIXED_HOLIDAYS.has(mmdd)) {
+            d.setDate(d.getDate() - 1);
+            guard++;
+          } else {
+            break;
+          }
+        }
+      }
+      return d;
+    }
+
+    function addMonthsYM_(y, m1, delta) {
+      const idx = (y * 12 + (m1 - 1)) + delta;
+      return { y: Math.floor(idx / 12), m: (idx % 12) + 1 };
+    }
+
+    function getBudgetCycleWindow_(startDay, shiftHoliday, refISO) {
+      const sDay = Math.min(31, Math.max(1, parseInt(startDay, 10) || 1));
+      const shift = !!shiftHoliday && sDay > 1;
+      const iso = refISO || todayISO();
+      const [ry, rm, rd] = iso.split('-').map(Number);
+      const todayD = new Date(ry, rm - 1, rd);
+
+      const prevYM = addMonthsYM_(ry, rm, -1);
+      const nextYM = addMonthsYM_(ry, rm, 1);
+      const next2YM = addMonthsYM_(ry, rm, 2);
+
+      const pPrev = resolvePaydayDate_(prevYM.y, prevYM.m, sDay, shift);
+      const pCurr = resolvePaydayDate_(ry, rm, sDay, shift);
+      const pNext = resolvePaydayDate_(nextYM.y, nextYM.m, sDay, shift);
+      const pNext2 = resolvePaydayDate_(next2YM.y, next2YM.m, sDay, shift);
+
+      let startD, nextStartD;
+      if (todayD < pCurr) {
+        startD = pPrev;
+        nextStartD = pCurr;
+      } else if (todayD >= pNext) {
+        startD = pNext;
+        nextStartD = pNext2;
+      } else {
+        startD = pCurr;
+        nextStartD = pNext;
+      }
+
+      const endD = new Date(nextStartD.getTime());
+      endD.setDate(endD.getDate() - 1);
+
+      const utcStart = Date.UTC(startD.getFullYear(), startD.getMonth(), startD.getDate());
+      const utcNext = Date.UTC(nextStartD.getFullYear(), nextStartD.getMonth(), nextStartD.getDate());
+      const utcToday = Date.UTC(ry, rm - 1, rd);
+
+      const totalDays = Math.max(1, Math.round((utcNext - utcStart) / 86400000));
+      const elapsedDays = Math.min(totalDays, Math.max(1, Math.round((utcToday - utcStart) / 86400000) + 1));
+      const daysLeft = Math.max(1, totalDays - elapsedDays + 1);
+      const nominalStartDay = Math.min(sDay, new Date(startD.getFullYear(), startD.getMonth() + 1, 0).getDate());
+      const wasShifted = shift && startD.getDate() !== nominalStartDay;
+
+      return {
+        startDate: startD,
+        endDate: endD,
+        startISO: dateToISO_(startD),
+        endISO: dateToISO_(endD),
+        label: `${fmtShortThDate_(startD)} – ${fmtShortThDate_(endD)}`,
+        totalDays: totalDays,
+        elapsedDays: elapsedDays,
+        daysLeft: daysLeft,
+        wasShifted: wasShifted
+      };
+    }
+
     function getBudgetConfig() {
+      const savedDay = parseInt(localStorage.getItem('fam_budget_start_day'), 10);
+      const startDay = (!isNaN(savedDay) && savedDay >= 1 && savedDay <= 31) ? savedDay : 1;
+      const savedShift = localStorage.getItem('fam_budget_shift_holiday');
+      const shiftHoliday = savedShift === null ? (startDay > 1) : (savedShift === '1');
       return {
         monthly: Number(localStorage.getItem('fam_budget_monthly')) || 0,
-        want: Number(localStorage.getItem('fam_budget_want')) || 0
+        want: Number(localStorage.getItem('fam_budget_want')) || 0,
+        startDay: startDay,
+        shiftHoliday: shiftHoliday
       };
+    }
+
+    function presetBudgetStartDay(day, shift) {
+      document.getElementById('mb-start-day').value = day;
+      document.getElementById('mb-shift-holiday').checked = !!shift;
+      updateBudgetCyclePreview();
+    }
+
+    function updateBudgetCyclePreview() {
+      const el = document.getElementById('mb-cycle-preview');
+      if (!el) return;
+      const day = Math.min(31, Math.max(1, parseInt(document.getElementById('mb-start-day').value, 10) || 1));
+      const shift = !!document.getElementById('mb-shift-holiday').checked;
+      const c = getBudgetCycleWindow_(day, shift);
+      el.innerHTML = `รอบปัจจุบัน: <b>${esc(c.label)}</b> (${c.totalDays} วัน · เหลือ ${c.daysLeft} วัน)${c.wasShifted ? ' <span class="text-amber-700">· เลื่อนก่อนวันหยุด</span>' : ''}`;
     }
 
     function openBudgetModal() {
       const cfg = getBudgetConfig();
       document.getElementById('mb-total').value = cfg.monthly || '';
       document.getElementById('mb-want').value = cfg.want || '';
+      document.getElementById('mb-start-day').value = cfg.startDay || 1;
+      document.getElementById('mb-shift-holiday').checked = !!cfg.shiftHoliday;
+      updateBudgetCyclePreview();
       document.getElementById('modal-budget').classList.remove('hidden');
     }
 
@@ -1694,13 +1831,18 @@
       e.preventDefault();
       const total = Math.max(0, parseFloat(document.getElementById('mb-total').value) || 0);
       const want = Math.max(0, parseFloat(document.getElementById('mb-want').value) || 0);
+      const startDay = Math.min(31, Math.max(1, parseInt(document.getElementById('mb-start-day').value, 10) || 1));
+      const shiftHoliday = !!document.getElementById('mb-shift-holiday').checked && startDay > 1;
       if (total > 0) localStorage.setItem('fam_budget_monthly', String(total));
       else localStorage.removeItem('fam_budget_monthly');
       if (want > 0) localStorage.setItem('fam_budget_want', String(want));
       else localStorage.removeItem('fam_budget_want');
+      localStorage.setItem('fam_budget_start_day', String(startDay));
+      localStorage.setItem('fam_budget_shift_holiday', shiftHoliday ? '1' : '0');
       closeModal('modal-budget');
       renderHomeBudgetCard();
-      showToast(total > 0 ? `🎯 ตั้งงบเดือนละ ฿${fmt(total)} แล้ว!` : 'ปิดการแสดงงบประมาณแล้ว');
+      const c = getBudgetCycleWindow_(startDay, shiftHoliday);
+      showToast(total > 0 ? `🎯 ตั้งงบ ฿${fmt(total)} (รอบ ${c.label}) แล้ว!` : 'ปิดการแสดงงบประมาณแล้ว');
     }
 
     function clearMonthlyBudget() {
@@ -1708,18 +1850,17 @@
       localStorage.removeItem('fam_budget_want');
       closeModal('modal-budget');
       renderHomeBudgetCard();
-      showToast('ปิดงบประมาณรายเดือนแล้ว');
+      showToast('ปิดงบประมาณรายรอบแล้ว');
     }
 
     function renderHomeBudgetCard() {
       const el = document.getElementById('home-budget-card');
       if (!el || !appData) return;
       const cfg = getBudgetConfig();
-      const curY = appData.currentYear;
-      const curM = appData.currentMonth;
-      const curTxs = (appData.transactions || []).filter(t => t.year === curY && t.month === curM);
-      const spentExp = curTxs.filter(t => t.group === 'รายจ่ายจำเป็น' || t.group === 'รายจ่ายสิ้นเปลือง').reduce((s, t) => s + t.amount, 0);
-      const spentWant = curTxs.filter(t => t.group === 'รายจ่ายสิ้นเปลือง').reduce((s, t) => s + t.amount, 0);
+      const cycle = getBudgetCycleWindow_(cfg.startDay, cfg.shiftHoliday);
+      const cycleTxs = (appData.transactions || []).filter(t => t.date && t.date >= cycle.startISO && t.date <= cycle.endISO);
+      const spentExp = cycleTxs.filter(t => t.group === 'รายจ่ายจำเป็น' || t.group === 'รายจ่ายสิ้นเปลือง').reduce((s, t) => s + t.amount, 0);
+      const spentWant = cycleTxs.filter(t => t.group === 'รายจ่ายสิ้นเปลือง').reduce((s, t) => s + t.amount, 0);
 
       if (!cfg.monthly || cfg.monthly <= 0) {
         el.innerHTML = `
@@ -1727,8 +1868,8 @@
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-[#EDF7F5] text-[#0B7A6C] flex items-center justify-center shrink-0 text-base">🎯</div>
               <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-900">ตั้งงบรายเดือน · Daily Pace Line</div>
-                <div class="text-[11px] text-slate-500 truncate">ดูได้ทันทีว่าเดือนนี้ "เหลือใช้ได้อีกวันละกี่บาท"</div>
+                <div class="text-xs font-bold text-slate-900">ตั้งงบรายรอบ · Daily Pace Line</div>
+                <div class="text-[11px] text-slate-500 truncate">กำหนดวันเงินเดือนออก (เช่น ทุกวันที่ 25) + ดูยอดเหลือรายวัน</div>
               </div>
             </div>
             <span class="shrink-0 px-3 py-1.5 rounded-full bg-[#052E2B] text-[#F4D99E] text-[11px] font-bold group-hover:bg-[#094D46] transition">ตั้งงบ</span>
@@ -1736,14 +1877,10 @@
         return;
       }
 
-      const now = new Date();
-      const daysInMonth = new Date(curY, curM, 0).getDate();
-      const todayDay = (now.getFullYear() === curY && (now.getMonth() + 1) === curM) ? now.getDate() : daysInMonth;
-      const daysLeft = Math.max(1, daysInMonth - todayDay + 1);
       const remaining = cfg.monthly - spentExp;
-      const dailySafe = remaining > 0 ? (remaining / daysLeft) : 0;
+      const dailySafe = remaining > 0 ? (remaining / cycle.daysLeft) : 0;
       const spentPct = Math.min(100, Math.round((spentExp / cfg.monthly) * 100));
-      const todayPct = Math.min(98, Math.max(2, Math.round((todayDay / daysInMonth) * 100)));
+      const todayPct = Math.min(98, Math.max(2, Math.round((cycle.elapsedDays / cycle.totalDays) * 100)));
 
       let statusTxt = 'อยู่ในแผน · ประหยัดกว่าเป้า';
       let statusCls = 'bg-emerald-50 text-emerald-700';
@@ -1761,12 +1898,13 @@
       let wantRow = '';
       if (cfg.want > 0) {
         const wPct = Math.min(100, Math.round((spentWant / cfg.want) * 100));
+        const wRem = cfg.want - spentWant;
         const wOver = spentWant > cfg.want;
         wantRow = `
           <div class="pt-2.5 border-t border-slate-100 space-y-1">
             <div class="flex items-center justify-between text-[11px]">
               <span class="text-slate-500 font-medium">เพดานรายจ่ายสิ้นเปลือง</span>
-              <span class="font-bold tabular-nums ${wOver ? 'text-rose-600' : 'text-amber-700'}">฿${fmt(spentWant)} / ฿${fmt(cfg.want)} (${wPct}%)</span>
+              <span class="font-bold tabular-nums ${wOver ? 'text-rose-600' : 'text-amber-700'}">${wOver ? 'เกิน ฿' + fmt(Math.abs(wRem)) : 'เหลือ ฿' + fmt(wRem)} · ฿${fmt(spentWant)}/${fmt(cfg.want)}</span>
             </div>
             <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
               <div class="h-full rounded-full ${wOver ? 'bg-rose-500' : 'bg-amber-400'}" style="width:${wPct}%"></div>
@@ -1776,22 +1914,27 @@
 
       el.innerHTML = `
         <div class="flex items-start justify-between gap-2">
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[11px] font-semibold text-slate-500">${remaining >= 0 ? `เหลือใช้ได้อีกวันละ (${daysLeft} วัน)` : 'สถานะงบเดือนนี้'}</span>
+              <span class="text-[11px] font-semibold text-slate-500">รอบ ${esc(cycle.label)}</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusCls}">${statusTxt}</span>
             </div>
-            <div class="text-2xl font-extrabold tabular-nums mt-0.5 ${remaining >= 0 ? 'text-[#052E2B]' : 'text-rose-600'}">
-              ${remaining >= 0 ? '฿' + fmt(Math.floor(dailySafe)) + '<span class="text-xs font-semibold text-slate-400"> / วัน</span>' : '-฿' + fmt(Math.abs(remaining))}
+            <div class="flex items-baseline gap-2.5 flex-wrap mt-0.5">
+              <div class="text-2xl font-extrabold tabular-nums ${remaining >= 0 ? 'text-[#052E2B]' : 'text-rose-600'}">
+                ${remaining >= 0 ? '฿' + fmt(Math.floor(dailySafe)) + '<span class="text-xs font-semibold text-slate-400"> / วัน</span>' : '-฿' + fmt(Math.abs(remaining))}
+              </div>
+              <span class="text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-lg ${remaining >= 0 ? 'bg-[#EDF7F5] text-[#052E2B]' : 'bg-rose-50 text-rose-700'}">
+                ${remaining >= 0 ? `เหลืองบ ฿${fmt(remaining)} (${cycle.daysLeft} วัน)` : 'งบหมดรอบนี้'}
+              </span>
             </div>
           </div>
-          <button type="button" onclick="openBudgetModal()" class="px-2.5 py-1 rounded-full bg-[#F5F7F6] hover:bg-[#E1F0EC] text-[11px] font-bold text-slate-600 cursor-pointer shrink-0">แก้ยอดงบ</button>
+          <button type="button" onclick="openBudgetModal()" class="px-2.5 py-1 rounded-full bg-[#F5F7F6] hover:bg-[#E1F0EC] text-[11px] font-bold text-slate-600 cursor-pointer shrink-0">แก้รอบ/งบ</button>
         </div>
 
         <!-- Daily Pace Line Bar -->
         <div class="space-y-1.5 pt-0.5">
           <div class="relative pt-3.5">
-            <div class="absolute top-0 -translate-x-1/2 text-[9px] font-bold text-slate-500 whitespace-nowrap" style="left:${todayPct}%">วันนี้ (${todayDay})</div>
+            <div class="absolute top-0 -translate-x-1/2 text-[9px] font-bold text-slate-500 whitespace-nowrap" style="left:${todayPct}%">วันที่ ${cycle.elapsedDays}/${cycle.totalDays}</div>
             <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden relative">
               <div class="h-full rounded-full ${barCls} transition-all" style="width:${spentPct}%"></div>
             </div>
@@ -1799,7 +1942,7 @@
           </div>
           <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
             <span>ใช้ไป <b class="text-slate-800">฿${fmt(spentExp)}</b> (${spentPct}%)</span>
-            <span>งบ <b class="text-slate-800">฿${fmt(cfg.monthly)}</b></span>
+            <span>งบรอบนี้ <b class="text-slate-800">฿${fmt(cfg.monthly)}</b></span>
           </div>
         </div>
         ${wantRow}`;
