@@ -1332,7 +1332,95 @@
       return '-';
     }
 
-    // Category icon badge helper (minimalist native fintech icons)
+    // 9-group & 45-subgroup topic/icon metadata (fallback before Code.gs returns categoryMeta)
+    const CATEGORY_TOPIC_FALLBACK = {
+      'เงินเดือน / ค่าจ้าง': { topicGroup: '💼 รายได้จากการทำงาน', icon: '💼' },
+      'โบนัส / ค่าคอมมิชชั่น': { topicGroup: '💼 รายได้จากการทำงาน', icon: '🎁' },
+      'ธุรกิจส่วนตัว / รายได้เสริม': { topicGroup: '💼 รายได้จากการทำงาน', icon: '🏪' },
+      'ดอกเบี้ย / ปันผล / กำไรลงทุน': { topicGroup: '📈 รายได้จากสินทรัพย์', icon: '📈' },
+      'ค่าเช่า / ทรัพย์สินให้เช่า': { topicGroup: '📈 รายได้จากสินทรัพย์', icon: '🏘️' },
+      'คืนเงิน / แคชแบ็ก / อื่นๆ': { topicGroup: '🔄 รายรับอื่นๆ', icon: '🔄' },
+      'อาหารประจำวัน / กับข้าว / ซูเปอร์ของกิน': { topicGroup: '1. 🍚 อาหาร & เครื่องดื่ม', icon: '🍚' },
+      'กินข้าวนอกบ้าน / บุฟเฟ่ต์ / สังสรรค์': { topicGroup: '1. 🍚 อาหาร & เครื่องดื่ม', icon: '🍽️' },
+      'คาเฟ่ / กาแฟ / ชานม / ขนม': { topicGroup: '1. 🍚 อาหาร & เครื่องดื่ม', icon: '☕' },
+      'ค่าน้ำ / ค่าไฟ / ค่าส่วนกลาง': { topicGroup: '2. 🏠 บ้าน & สาธารณูปโภค', icon: '⚡' },
+      'ค่าอินเทอร์เน็ต & มือถือ': { topicGroup: '2. 🏠 บ้าน & สาธารณูปโภค', icon: '📶' },
+      'ของใช้ในบ้าน (สบู่/ทิชชู่/น้ำยา)': { topicGroup: '2. 🏠 บ้าน & สาธารณูปโภค', icon: '🧴' },
+      'ค่าเช่าบ้าน / ซ่อมบำรุงบ้าน': { topicGroup: '2. 🏠 บ้าน & สาธารณูปโภค', icon: '🛠️' },
+      'น้ำมัน / ชาร์จ EV / ทางด่วน / ที่จอด': { topicGroup: '3. 🚗 การเดินทาง & รถยนต์', icon: '⛽' },
+      'เดินทางสาธารณะ (BTS/MRT/แท็กซี่)': { topicGroup: '3. 🚗 การเดินทาง & รถยนต์', icon: '🚆' },
+      'ซ่อมบำรุงรถ / เช็กระยะ / พ.ร.บ.': { topicGroup: '3. 🚗 การเดินทาง & รถยนต์', icon: '🔧' },
+      'หาหมอ / ค่ายา / ทำฟัน': { topicGroup: '4. 🩺 สุขภาพ & ความงาม', icon: '🩺' },
+      'ประกันสุขภาพ / ชีวิต / รถยนต์': { topicGroup: '4. 🩺 สุขภาพ & ความงาม', icon: '🛡️' },
+      'ความงาม / ตัดผม / สกินแคร์ / สปา': { topicGroup: '4. 🩺 สุขภาพ & ความงาม', icon: '💇' },
+      'ให้พ่อแม่ / ดูแลครอบครัว': { topicGroup: '5. 👨‍👩‍👧 ครอบครัว & การศึกษา', icon: '👨‍👩‍👧' },
+      'ลูก & การศึกษา / เรียนพิเศษ': { topicGroup: '5. 👨‍👩‍👧 ครอบครัว & การศึกษา', icon: '🎓' },
+      'สัตว์เลี้ยง': { topicGroup: '5. 👨‍👩‍👧 ครอบครัว & การศึกษา', icon: '🐾' },
+      'เสื้อผ้า / รองเท้า / กระเป๋า': { topicGroup: '6. 🛍️ ช้อปปิ้ง & แกดเจ็ต', icon: '👕' },
+      'ช้อปปิ้งออนไลน์ / ของใช้ส่วนตัว': { topicGroup: '6. 🛍️ ช้อปปิ้ง & แกดเจ็ต', icon: '🛍️' },
+      'แกดเจ็ต / ไอที / ของแต่งบ้าน': { topicGroup: '6. 🛍️ ช้อปปิ้ง & แกดเจ็ต', icon: '📱' },
+      'ท่องเที่ยว & ที่พัก': { topicGroup: '7. ✈️ บันเทิง ท่องเที่ยว & กีฬา', icon: '✈️' },
+      'บันเทิง & Subscription': { topicGroup: '7. ✈️ บันเทิง ท่องเที่ยว & กีฬา', icon: '🎬' },
+      'กีฬา / ฟิตเนส / งานอดิเรก': { topicGroup: '7. ✈️ บันเทิง ท่องเที่ยว & กีฬา', icon: '🏊' },
+      'ภาษี & ประกันสังคม': { topicGroup: '8. 🎁 ภาษี สังคม & ทำบุญ', icon: '🧾' },
+      'ของขวัญ / ซองงานสังคม / ทำบุญ': { topicGroup: '8. 🎁 ภาษี สังคม & ทำบุญ', icon: '💐' },
+      'รายจ่ายเบ็ดเตล็ดทั่วไป': { topicGroup: '9. 📦 อื่นๆ / เบ็ดเตล็ด', icon: '📦' },
+      'จ่ายบัตรเครดิต': { topicGroup: '💳 จ่ายหนี้ (ตัดยอดหนี้สิน)', icon: '💳' },
+      'ผ่อนสินค้า / ผ่อน 0%': { topicGroup: '💳 จ่ายหนี้ (ตัดยอดหนี้สิน)', icon: '🧾' },
+      'ผ่อนบ้าน / คอนโด': { topicGroup: '💳 จ่ายหนี้ (ตัดยอดหนี้สิน)', icon: '🏡' },
+      'ผ่อนรถยนต์ / มอเตอร์ไซค์': { topicGroup: '💳 จ่ายหนี้ (ตัดยอดหนี้สิน)', icon: '🚙' },
+      'สินเชื่อบุคคล / หนี้อื่นๆ': { topicGroup: '💳 จ่ายหนี้ (ตัดยอดหนี้สิน)', icon: '🏦' },
+      'เงินสำรองฉุกเฉิน / เงินฝาก': { topicGroup: '🌱 ออม & ลงทุน (เพิ่มทรัพย์สิน)', icon: '🏦' },
+      'หุ้นไทย / หุ้นต่างประเทศ / ETF': { topicGroup: '🌱 ออม & ลงทุน (เพิ่มทรัพย์สิน)', icon: '📊' },
+      'กองทุนลดหย่อนภาษี (RMF / ThaiESG)': { topicGroup: '🌱 ออม & ลงทุน (เพิ่มทรัพย์สิน)', icon: '🌱' },
+      'ประกันสะสมทรัพย์ / PVD / กบข.': { topicGroup: '🌱 ออม & ลงทุน (เพิ่มทรัพย์สิน)', icon: '🛡️' },
+      'ทองคำ / พันธบัตร / คริปโต': { topicGroup: '🌱 ออม & ลงทุน (เพิ่มทรัพย์สิน)', icon: '🪙' },
+      'ออมตามเป้าหมาย (Goal Pocket)': { topicGroup: '🌱 ออม & ลงทุน (เพิ่มทรัพย์สิน)', icon: '🎯' },
+      'โอนระหว่างบัญชีตัวเอง': { topicGroup: '🔁 โอนย้ายระหว่างบัญชี', icon: '🔁' },
+      'โอนเข้ากองกลางครอบครัว': { topicGroup: '🔁 โอนย้ายระหว่างบัญชี', icon: '🤝' },
+      'ยืม/คืนเงินระหว่างกัน': { topicGroup: '🔁 โอนย้ายระหว่างบัญชี', icon: '💸' }
+    };
+
+    function getCategoryMeta_(grp, cat) {
+      const serverMeta = (appData && appData.categoryMeta && appData.categoryMeta[grp + '|' + cat]) || null;
+      const fallback = CATEGORY_TOPIC_FALLBACK[cat] || null;
+      return {
+        topicGroup: (serverMeta && serverMeta.topicGroup) || (fallback && fallback.topicGroup) || '',
+        icon: (serverMeta && serverMeta.icon) || (fallback && fallback.icon) || ''
+      };
+    }
+
+    function buildCategoryOptionsHtml(grp) {
+      const cats = (appData && appData.categories && appData.categories[grp]) || [];
+      if (!cats.length) return '';
+      const order = [];
+      const byTopic = {};
+      cats.forEach(c => {
+        const meta = getCategoryMeta_(grp, c);
+        const topic = meta.topicGroup || '__OTHER__';
+        if (!byTopic[topic]) {
+          byTopic[topic] = [];
+          order.push(topic);
+        }
+        byTopic[topic].push({ name: c, icon: meta.icon });
+      });
+      const distinctTopics = order.filter(t => t !== '__OTHER__');
+      if (distinctTopics.length <= 1) {
+        return cats.map(c => {
+          const ic = getCategoryMeta_(grp, c).icon;
+          return `<option value="${esc(c)}">${ic ? esc(ic) + ' ' : ''}${esc(c)}</option>`;
+        }).join('');
+      }
+      return order.map(topic => {
+        const itemsHtml = byTopic[topic].map(it =>
+          `<option value="${esc(it.name)}">${it.icon ? esc(it.icon) + ' ' : ''}${esc(it.name)}</option>`
+        ).join('');
+        if (topic === '__OTHER__') return `<optgroup label="อื่นๆ">${itemsHtml}</optgroup>`;
+        return `<optgroup label="${esc(topic)}">${itemsHtml}</optgroup>`;
+      }).join('');
+    }
+
+    // Category icon badge helper (minimalist native fintech icons covering all 9 expense groups)
     function getCategoryIconBadge(group, category) {
       const cat = String(category || '');
       if (group === 'รายรับ') {
@@ -1347,20 +1435,58 @@
       if (group === 'โอนย้าย') {
         return { bg: 'bg-slate-100 text-slate-600', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16l-4-4 4-4M3 12h18M17 8l4 4-4 4"/></svg>' };
       }
-      if (cat.includes('เดินทาง') || cat.includes('รถ')) {
-        return { bg: 'bg-sky-50 text-sky-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 14l1.5-4.5A2 2 0 018.4 8h7.2a2 2 0 011.9 1.5L19 14m-14 0v4a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-4m-14 0h14"/></svg>' };
-      }
-      if (cat.includes('คาเฟ่') || cat.includes('กินเที่ยว')) {
+      // 1. อาหาร & เครื่องดื่ม
+      if (cat.includes('คาเฟ่') || cat.includes('กาแฟ') || cat.includes('ชานม')) {
         return { bg: 'bg-amber-50 text-amber-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a3 3 0 010 6h-1M5 8h13v6a5 5 0 01-5 5h-3a5 5 0 01-5-5V8zM8 4v2M12 4v2"/></svg>' };
       }
-      if (cat.includes('ช้อปปิ้ง') || cat.includes('เสื้อผ้า')) {
-        return { bg: 'bg-pink-50 text-pink-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l-1 13H7L6 7zM9 7a3 3 0 016 0"/></svg>' };
+      if (cat.includes('อาหาร') || cat.includes('กับข้าว') || cat.includes('กินข้าว') || cat.includes('กินเที่ยว') || cat.includes('บุฟเฟ่ต์')) {
+        return { bg: group === 'รายจ่ายสิ้นเปลือง' ? 'bg-amber-50 text-amber-700' : 'bg-orange-50 text-orange-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 3v7a3 3 0 006 0V3M7 3v18M16 3v18M16 3a4 4 0 014 4v5h-4"/></svg>' };
       }
-      if (cat.includes('สุขภาพ') || cat.includes('ประกัน')) {
+      // 2. บ้าน & สาธารณูปโภค
+      if (cat.includes('ค่าน้ำ') || cat.includes('ค่าไฟ') || cat.includes('สาธารณูปโภค')) {
+        return { bg: 'bg-yellow-50 text-yellow-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>' };
+      }
+      if (cat.includes('อินเทอร์เน็ต') || cat.includes('มือถือ')) {
+        return { bg: 'bg-cyan-50 text-cyan-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12.55a11 11 0 0114.08 0M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg>' };
+      }
+      if (cat.includes('ของใช้ในบ้าน') || cat.includes('เช่าบ้าน') || cat.includes('ซ่อมบำรุงบ้าน') || cat.includes('บ้าน')) {
+        return { bg: 'bg-emerald-50 text-emerald-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1v-9.5z"/></svg>' };
+      }
+      // 3. การเดินทาง & รถยนต์
+      if (cat.includes('เดินทาง') || cat.includes('รถ') || cat.includes('น้ำมัน') || cat.includes('ชาร์จ') || cat.includes('ทางด่วน')) {
+        return { bg: 'bg-sky-50 text-sky-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 14l1.5-4.5A2 2 0 018.4 8h7.2a2 2 0 011.9 1.5L19 14m-14 0v4a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-4m-14 0h14"/></svg>' };
+      }
+      // 4. สุขภาพ & ความงาม
+      if (cat.includes('ความงาม') || cat.includes('ตัดผม') || cat.includes('สปา') || cat.includes('สกินแคร์')) {
+        return { bg: 'bg-fuchsia-50 text-fuchsia-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.8L20 10.5l-5 3.6L16.8 20 12 16.4 7.2 20 9 14.1 4 10.5l6.1-1.7L12 3z"/></svg>' };
+      }
+      if (cat.includes('สุขภาพ') || cat.includes('ประกัน') || cat.includes('หาหมอ') || cat.includes('ค่ายา')) {
         return { bg: 'bg-teal-50 text-teal-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-4.5-9-9a5.2 5.2 0 019-4.2A5.2 5.2 0 0121 12c-2 4.5-9 9-9 9z"/></svg>' };
       }
-      if (cat.includes('บ้าน') || cat.includes('สาธารณูปโภค')) {
-        return { bg: 'bg-emerald-50 text-emerald-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1v-9.5z"/></svg>' };
+      // 5. ครอบครัว & การศึกษา & สัตว์เลี้ยง
+      if (cat.includes('ลูก') || cat.includes('การศึกษา') || cat.includes('เรียน')) {
+        return { bg: 'bg-blue-50 text-blue-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4l9 4.5-9 4.5-9-4.5L12 4zm0 9v6m-6-4v3.5c0 1.2 2.7 2.5 6 2.5s6-1.3 6-2.5V15"/></svg>' };
+      }
+      if (cat.includes('ครอบครัว') || cat.includes('พ่อแม่') || cat.includes('สัตว์เลี้ยง')) {
+        return { bg: 'bg-violet-50 text-violet-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M10 11a4 4 0 100-8 4 4 0 000 8zm11 9v-1a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>' };
+      }
+      // 6. ช้อปปิ้ง & แกดเจ็ต
+      if (cat.includes('ช้อปปิ้ง') || cat.includes('เสื้อผ้า') || cat.includes('แกดเจ็ต') || cat.includes('ไอที')) {
+        return { bg: 'bg-pink-50 text-pink-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l-1 13H7L6 7zM9 7a3 3 0 016 0"/></svg>' };
+      }
+      // 7. บันเทิง ท่องเที่ยว & กีฬา
+      if (cat.includes('ท่องเที่ยว') || cat.includes('ที่พัก')) {
+        return { bg: 'bg-sky-50 text-sky-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>' };
+      }
+      if (cat.includes('บันเทิง') || cat.includes('Subscription') || cat.includes('กีฬา') || cat.includes('ฟิตเนส')) {
+        return { bg: 'bg-purple-50 text-purple-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M10 9l5 3-5 3V9z"/></svg>' };
+      }
+      // 8. ภาษี สังคม & ทำบุญ
+      if (cat.includes('ภาษี') || cat.includes('ประกันสังคม')) {
+        return { bg: 'bg-slate-100 text-slate-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6M9 16h4M6 3h12a1 1 0 011 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 011-1z"/></svg>' };
+      }
+      if (cat.includes('ของขวัญ') || cat.includes('ทำบุญ') || cat.includes('สังคม') || cat.includes('บริจาค')) {
+        return { bg: 'bg-rose-50 text-rose-700', svg: '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12v8a1 1 0 01-1 1H5a1 1 0 01-1-1v-8m16 0H4m16 0V8a1 1 0 00-1-1H5a1 1 0 00-1 1v4m8-5v14m0-14c-1.5-3-5-3-5-.5S10.5 7 12 7zm0 0c1.5-3 5-3 5-.5S13.5 7 12 7z"/></svg>' };
       }
       return {
         bg: group === 'รายจ่ายสิ้นเปลือง' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700',
@@ -1799,9 +1925,8 @@
           (on ? GROUP_PILL_STYLES[grp] : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50');
       });
 
-      const cats = (appData && appData.categories && appData.categories[grp]) || [];
       const catSel = document.getElementById('tx-cat');
-      catSel.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      catSel.innerHTML = buildCategoryOptionsHtml(grp);
 
       const srcWrap = document.getElementById('tx-source-wrap');
       const dstWrap = document.getElementById('tx-dest-wrap');
@@ -2011,8 +2136,47 @@
       document.getElementById('slip-save-drive').checked = false;
     }
 
+    function resolveScannedCategory_(rawGroup, rawCat) {
+      const catMap = (appData && appData.categories) || {};
+      const grp = (rawGroup && GROUP_PILL_STYLES[rawGroup]) ? rawGroup : '';
+      const target = String(rawCat || '').trim();
+      if (!target) return { group: grp, category: '' };
+
+      // 1. Exact match inside requested group
+      if (grp && Array.isArray(catMap[grp]) && catMap[grp].includes(target)) {
+        return { group: grp, category: target };
+      }
+      // 2. Exact match in any group (auto-correct group if AI paired valid subgroup with wrong group)
+      for (const [g, list] of Object.entries(catMap)) {
+        if (Array.isArray(list) && list.includes(target)) {
+          return { group: g, category: target };
+        }
+      }
+      // 3. Normalized partial / token overlap match
+      const norm = s => String(s || '').toLowerCase().replace(/[\s/()&·\-]+/g, '');
+      const nTarget = norm(target);
+      const tokens = target.toLowerCase().split(/[\s/()&·\-]+/).filter(t => t.length >= 2);
+      let best = { score: 0, group: grp, category: '' };
+      for (const [g, list] of Object.entries(catMap)) {
+        if (!Array.isArray(list)) continue;
+        for (const c of list) {
+          const nc = norm(c);
+          let score = 0;
+          if (nc.includes(nTarget) || nTarget.includes(nc)) score += 10;
+          for (const tk of tokens) {
+            if (c.toLowerCase().includes(tk)) score += 3;
+          }
+          if (g === grp) score += 1;
+          if (score > best.score) best = { score, group: g, category: c };
+        }
+      }
+      return best.score >= 3 ? { group: best.group, category: best.category } : { group: grp, category: '' };
+    }
+
     function applySlipScanResult(ex, secText, fastMode) {
-      if (ex.group && GROUP_PILL_STYLES[ex.group]) setTxGroup(ex.group);
+      const resolved = resolveScannedCategory_(ex.group, ex.category);
+      const finalGroup = resolved.group || (ex.group && GROUP_PILL_STYLES[ex.group] ? ex.group : '');
+      if (finalGroup) setTxGroup(finalGroup);
       let dateWarn = '';
       if (ex.date && /^\d{4}-\d{2}-\d{2}$/.test(ex.date)) {
         const scannedMs = Date.parse(ex.date + 'T00:00:00');
@@ -2027,9 +2191,10 @@
       } else {
         document.getElementById('tx-date').value = todayISO();
       }
-      if (ex.category) {
-        const catSel = document.getElementById('tx-cat');
-        if ([...catSel.options].some(o => o.value === ex.category)) catSel.value = ex.category;
+      const catSel = document.getElementById('tx-cat');
+      const finalCat = resolved.category || ex.category || '';
+      if (finalCat && [...catSel.options].some(o => o.value === finalCat)) {
+        catSel.value = finalCat;
       }
       if (ex.title) document.getElementById('tx-title').value = ex.title;
       if (ex.amount) document.getElementById('tx-amount').value = String(ex.amount);
@@ -2044,11 +2209,17 @@
     async function scanSlipDirectGemini(apiKey, base64Data, mimeType) {
       const todayStr = todayISO();
       const todayBE = parseInt(todayStr.slice(0, 4), 10) + 543;
+      const catMap = (appData && appData.categories) || {};
+      const catLines = Object.entries(catMap)
+        .filter(([, list]) => Array.isArray(list) && list.length)
+        .map(([g, list]) => `  • ${g}: ${list.join(' | ')}`);
       const promptText = [
         `อ่านรูปสลิป/ใบเสร็จไทยเป็น JSON สั้นกระชับ (วันนี้คือ ${todayStr} / พ.ศ. ${todayBE}):`,
         `- date: YYYY-MM-DD (พ.ศ. ลบ 543; ถ้าไม่มีวันที่ชัดในรูปหรืออ่านปีไม่แน่ใจ ให้ใช้ ${todayStr} ห้ามเดาปีเก่า)`,
-        '- group: เลือกจาก ["รายรับ","รายจ่ายจำเป็น","รายจ่ายสิ้นเปลือง","จ่ายหนี้","ออมและลงทุน","โอนย้าย"]',
-        '- category: หมวดย่อยตรงที่สุด (เช่น อาหาร & ของใช้ในบ้าน, ที่อยู่อาศัย & สาธารณูปโภค, กินเที่ยวนอกบ้าน / คาเฟ่, ช้อปปิ้ง / เสื้อผ้า / แกดเจ็ต, หนี้บัตรเครดิต, ผ่อนสินค้า, เงินออม / สำรองฉุกเฉิน, หุ้นไทย / หุ้นต่างประเทศ / ETF)',
+        '- group: เลือก 1 ค่าจาก ["รายรับ","รายจ่ายจำเป็น","รายจ่ายสิ้นเปลือง","จ่ายหนี้","ออมและลงทุน","โอนย้าย"]',
+        '- category: ต้องเลือกชื่อหมวดย่อยที่ตรงเป๊ะจากรายการด้านล่าง (ให้ตรงกับ group ที่เลือก):',
+        catLines.length ? catLines.join('\n') : '  • อาหารประจำวัน / กับข้าว / ซูเปอร์ของกิน | กินข้าวนอกบ้าน / บุฟเฟ่ต์ / สังสรรค์ | คาเฟ่ / กาแฟ / ชานม / ขนม | ค่าน้ำ / ค่าไฟ / ค่าส่วนกลาง | ของใช้ในบ้าน (สบู่/ทิชชู่/น้ำยา) | น้ำมัน / ชาร์จ EV / ทางด่วน / ที่จอด',
+        '- แนวทางแยกหมวด: ซูเปอร์/ของกิน/ตลาด/7-11 อาหาร -> อาหารประจำวัน / กับข้าว / ซูเปอร์ของกิน; ของใช้ในบ้านล้วน (สบู่/ทิชชู่/น้ำยา) -> ของใช้ในบ้าน (สบู่/ทิชชู่/น้ำยา); กาแฟ/ชานม/เบเกอรี่ -> คาเฟ่ / กาแฟ / ชานม / ขนม; ชาร์จ EV/น้ำมัน/ทางด่วน -> น้ำมัน / ชาร์จ EV / ทางด่วน / ที่จอด',
         '- title: ชื่อรายการสั้นๆ ภาษาไทย',
         '- amount: ยอดรวมสุทธิ (ตัวเลขบวก)',
         '- note: ชื่อร้าน/ธนาคารสั้นๆ'
@@ -2399,10 +2570,9 @@
     function updateEditTxFields(keepSrc, keepDst) {
       if (!appData) return;
       const grp = document.getElementById('et-group').value;
-      const cats = (appData.categories && appData.categories[grp]) || [];
       const catSel = document.getElementById('et-cat');
       const prevCat = catSel.value;
-      catSel.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      catSel.innerHTML = buildCategoryOptionsHtml(grp);
       if (prevCat && [...catSel.options].some(o => o.value === prevCat)) catSel.value = prevCat;
 
       const assets = sortAssetsForSelect_(filterActiveFirst_(appData.assets || [], isActiveAsset_));
@@ -3207,8 +3377,7 @@
     function updateRecModalFields() {
       if (!appData) return;
       const grp = document.getElementById('mr-group').value;
-      const cats = (appData.categories && appData.categories[grp]) || [];
-      document.getElementById('mr-cat').innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      document.getElementById('mr-cat').innerHTML = buildCategoryOptionsHtml(grp);
       const assets = sortAssetsForSelect_(filterActiveFirst_(appData.assets || [], isActiveAsset_));
       const liabs = sortLiabsForSelect_(filterActiveFirst_(appData.liabilities || [], isActiveLiab_));
       const optAsset = a => `<option value="${esc(a.name)}">${esc(a.name)}${(isCashType_(a) || !isWealthHidden) ? ' (฿' + fmt(a.netValue) + ')' : ''}</option>`;
@@ -3226,7 +3395,13 @@
       document.getElementById('mr-label').value = r ? r.label : '';
       document.getElementById('mr-group').value = r ? r.group : (presetGroup || 'รายจ่ายจำเป็น');
       updateRecModalFields();
-      if (r && r.category) document.getElementById('mr-cat').value = r.category;
+      if (r && r.category) {
+        const mrCat = document.getElementById('mr-cat');
+        if (![...mrCat.options].some(o => o.value === r.category)) {
+          mrCat.insertAdjacentHTML('beforeend', `<option value="${esc(r.category)}">${esc(r.category)}</option>`);
+        }
+        mrCat.value = r.category;
+      }
       document.getElementById('mr-amount').value = r ? r.amount : '';
       document.getElementById('mr-user').value = r ? r.user : activeUser;
       document.getElementById('mr-scope').value = r ? r.scope : 'กองกลาง';
